@@ -14,11 +14,13 @@ import {
   KeyRound,
   Copy,
   Send,
-  Radio
+  Radio,
+  CloudUpload
 } from 'lucide-react';
 import { AppDataState } from '../types';
 import { ANNOUNCEMENT_PORTAL_URL, INITIAL_APP_DATA } from '../data/defaultData';
 import { useI18n } from '../utils/i18n';
+import { getAdminToken, saveCloudContent, setAdminToken } from '../utils/contentClient';
 
 interface AdminViewProps {
   appData: AppDataState;
@@ -38,8 +40,9 @@ export const AdminView: React.FC<AdminViewProps> = ({
   const { language } = useI18n();
   const [password, setPassword] = useState('');
   const [loginError, setLoginError] = useState(false);
-  const [activeTab, setActiveTab] = useState<'announcements' | 'projects' | 'schedules' | 'settings'>('announcements');
+  const [activeTab, setActiveTab] = useState<'announcements' | 'projects' | 'schedules' | 'cloud' | 'settings'>('announcements');
   const [saveSuccessMsg, setSaveSuccessMsg] = useState<string | null>(null);
+  const [cloudStatus, setCloudStatus] = useState<string | null>(null);
   const [copiedPortalUrl, setCopiedPortalUrl] = useState(false);
 
   const [formData, setFormData] = useState<AppDataState>(appData);
@@ -58,6 +61,9 @@ export const AdminView: React.FC<AdminViewProps> = ({
       });
       const data = await res.json();
       if (data.success) {
+        if (typeof data.token === 'string') {
+          setAdminToken(data.token);
+        }
         setIsAdminLoggedIn(true);
         setLoginError(false);
         setPassword('');
@@ -73,6 +79,42 @@ export const AdminView: React.FC<AdminViewProps> = ({
   const showNotification = (msg: string) => {
     setSaveSuccessMsg(msg);
     setTimeout(() => setSaveSuccessMsg(null), 3000);
+  };
+
+  const handleCloudSave = async (payload?: AppDataState) => {
+    const token = getAdminToken();
+    if (!token) {
+      setCloudStatus(
+        language === 'en'
+          ? 'Session expired. Please sign in again.'
+          : 'セッションの有効期限が切れました。再ログインしてください。'
+      );
+      return;
+    }
+
+    setCloudStatus(language === 'en' ? 'Saving to Cloudflare...' : 'Cloudflare に保存中...');
+    const result = await saveCloudContent(payload || formData, token);
+    setCloudStatus(
+      result.success
+        ? language === 'en'
+          ? 'Saved to Cloudflare D1.'
+          : 'Cloudflare D1 に保存しました。'
+        : language === 'en'
+          ? `Save failed: ${result.error || 'unknown error'}`
+          : `保存に失敗しました: ${result.error || '不明なエラー'}`
+    );
+  };
+
+  const handleJsonUpload = async (file: File) => {
+    try {
+      const text = await file.text();
+      const parsed = JSON.parse(text) as AppDataState;
+      await handleCloudSave(parsed);
+    } catch {
+      setCloudStatus(
+        language === 'en' ? 'Could not read the JSON file.' : 'JSONファイルの読み込みに失敗しました。'
+      );
+    }
   };
 
   if (!isAdminLoggedIn) {
@@ -151,7 +193,10 @@ export const AdminView: React.FC<AdminViewProps> = ({
 
         <div className="flex items-center space-x-2">
           <button
-            onClick={() => setIsAdminLoggedIn(false)}
+            onClick={() => {
+              setAdminToken(null);
+              setIsAdminLoggedIn(false);
+            }}
             className="flex items-center space-x-1.5 px-3.5 py-2 rounded-xs bg-white/10 hover:bg-white/20 text-white text-xs font-medium transition-colors border border-white/20 cursor-pointer"
           >
             <LogOut className="w-3.5 h-3.5" />
@@ -172,6 +217,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
           { id: 'announcements', label: language === 'en' ? 'Announcements Portal' : 'お知らせ配信ポータル', icon: Megaphone },
           { id: 'projects', label: language === 'en' ? 'Class Projects' : 'クラス企画一覧', icon: Layers },
           { id: 'schedules', label: language === 'en' ? 'Schedule Overview' : 'スケジュール', icon: Calendar },
+          { id: 'cloud', label: language === 'en' ? 'Cloudflare Storage' : 'Cloudflare 保存', icon: CloudUpload },
           { id: 'settings', label: language === 'en' ? 'System Reset' : 'システム設定・初期化', icon: Settings },
         ].map((tab) => {
           const Icon = tab.icon;
@@ -430,6 +476,82 @@ export const AdminView: React.FC<AdminViewProps> = ({
                 </span>
               </div>
             ))}
+          </div>
+        </div>
+      )}
+
+      {activeTab === 'cloud' && (
+        <div className="space-y-4">
+          <div className="p-6 rounded-2xl bg-emerald-50/60 border border-emerald-200/80 shadow-2xs space-y-4">
+            <div className="flex items-center space-x-3">
+              <div className="p-3 bg-emerald-800 text-white rounded-xs shadow-md">
+                <CloudUpload className="w-6 h-6" />
+              </div>
+              <div>
+                <h2 className="text-lg sm:text-xl font-black text-slate-900 tracking-tight">
+                  {language === 'en' ? 'Cloudflare Content Storage' : 'Cloudflare データ保存'}
+                </h2>
+                <p className="text-xs text-slate-600 mt-0.5">
+                  {language === 'en'
+                    ? 'Publish projects, timetable and announcements from Cloudflare D1 instead of Google Sheets.'
+                    : 'クラス企画・タイムテーブル・お知らせを Google スプレッドシートではなく Cloudflare D1 から配信します。'}
+                </p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-3 gap-2.5">
+              <div className="p-3 bg-white border border-emerald-200 rounded-xl">
+                <div className="text-[10px] font-bold text-slate-500">{language === 'en' ? 'Projects' : 'クラス企画'}</div>
+                <div className="text-xl font-bold text-emerald-900">{(formData?.projects || []).length}</div>
+              </div>
+              <div className="p-3 bg-white border border-emerald-200 rounded-xl">
+                <div className="text-[10px] font-bold text-slate-500">{language === 'en' ? 'Timetable' : 'タイムテーブル'}</div>
+                <div className="text-xl font-bold text-emerald-900">{(formData?.schedules || []).length}</div>
+              </div>
+              <div className="p-3 bg-white border border-emerald-200 rounded-xl">
+                <div className="text-[10px] font-bold text-slate-500">{language === 'en' ? 'News' : 'お知らせ'}</div>
+                <div className="text-xl font-bold text-emerald-900">{(formData?.announcements || []).length}</div>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => handleCloudSave()}
+                className="inline-flex items-center space-x-1.5 px-4 py-2.5 rounded-xs bg-emerald-900 hover:bg-emerald-950 active:scale-95 text-white font-bold text-xs shadow-sm transition-all cursor-pointer"
+              >
+                <CloudUpload className="w-4 h-4" />
+                <span>{language === 'en' ? 'Publish Current Data' : '現在のデータをクラウドに保存'}</span>
+              </button>
+
+              <label className="inline-flex items-center space-x-1.5 px-4 py-2.5 rounded-xs bg-white hover:bg-slate-50 active:scale-95 text-slate-700 font-bold text-xs border border-slate-300 shadow-xs transition-all cursor-pointer">
+                <span>{language === 'en' ? 'Import JSON & Publish' : 'JSONを読み込んで保存'}</span>
+                <input
+                  type="file"
+                  accept="application/json"
+                  className="hidden"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (file) {
+                      handleJsonUpload(file);
+                    }
+                    e.target.value = '';
+                  }}
+                />
+              </label>
+            </div>
+
+            {cloudStatus && (
+              <p className="text-xs font-bold text-emerald-900 bg-white border border-emerald-200 rounded-lg px-3 py-2">
+                {cloudStatus}
+              </p>
+            )}
+
+            <p className="text-[11px] text-slate-600 leading-relaxed">
+              {language === 'en'
+                ? 'Data is stored in the D1 binding DB. Live congestion is read from the congestion document, and visitors fall back to bundled defaults when the API is unreachable.'
+                : 'データは D1 バインディング（DB）に保存されます。混雑状況は congestion ドキュメントから配信され、APIに接続できない場合はアプリ内の初期データにフォールバックします。'}
+            </p>
           </div>
         </div>
       )}

@@ -19,20 +19,7 @@ export function sanitizeAppData(parsed: any): AppDataState {
 
   let cleanAnnouncements = parsed.announcements;
   if (Array.isArray(cleanAnnouncements)) {
-    cleanAnnouncements = cleanAnnouncements.filter((a: any) => 
-      a && typeof a === 'object' &&
-      !a.title?.includes("熱中症対策") && 
-      !a.title?.includes("静かにして下さい") &&
-      !a.title?.includes("同窓会特別企画") &&
-      !a.title?.includes("ホーム画面") &&
-      a.id !== 'ann-alumni-special' &&
-      a.id !== 'ann-pwa-install-guide'
-    );
-    INITIAL_APP_DATA.announcements.forEach((initA) => {
-      if (!cleanAnnouncements.some((a: any) => a.id === initA.id)) {
-        cleanAnnouncements.push(initA);
-      }
-    });
+    cleanAnnouncements = cleanAnnouncements.filter((a: any) => a && typeof a === 'object');
   } else {
     cleanAnnouncements = INITIAL_APP_DATA.announcements;
   }
@@ -43,15 +30,15 @@ export function sanitizeAppData(parsed: any): AppDataState {
   return {
     ...INITIAL_APP_DATA,
     ...parsed,
-    festivalTitle: INITIAL_APP_DATA.festivalTitle,
-    festivalTheme: INITIAL_APP_DATA.festivalTheme,
-    dates: INITIAL_APP_DATA.dates,
+    festivalTitle: parsed.festivalTitle || INITIAL_APP_DATA.festivalTitle,
+    festivalTheme: parsed.festivalTheme || INITIAL_APP_DATA.festivalTheme,
+    dates: parsed.dates || INITIAL_APP_DATA.dates,
     gasCongestionUrl: isOldCongestionUrl ? INITIAL_APP_DATA.gasCongestionUrl : parsed.gasCongestionUrl,
     gasAnnouncementUrl: isOldAnnouncementUrl ? INITIAL_APP_DATA.gasAnnouncementUrl : parsed.gasAnnouncementUrl,
     projects: mergedProjects || INITIAL_APP_DATA.projects,
-    greetings: INITIAL_APP_DATA.greetings,
-    schedules: INITIAL_APP_DATA.schedules,
-    announcements: cleanAnnouncements || INITIAL_APP_DATA.announcements,
+    greetings: Array.isArray(parsed.greetings) && parsed.greetings.length > 0 ? parsed.greetings : INITIAL_APP_DATA.greetings,
+    schedules: Array.isArray(parsed.schedules) && parsed.schedules.length > 0 ? parsed.schedules : INITIAL_APP_DATA.schedules,
+    announcements: Array.isArray(cleanAnnouncements) ? cleanAnnouncements : INITIAL_APP_DATA.announcements,
   };
 }
 
@@ -103,6 +90,14 @@ export function saveAppData(data: AppDataState): void {
       });
   } catch (e) {
     console.error('Failed to save app data:', e);
+  }
+}
+
+export function saveAppDataLocal(data: AppDataState): void {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(sanitizeAppData(data)));
+  } catch (e) {
+    console.error('Failed to save local app data:', e);
   }
 }
 

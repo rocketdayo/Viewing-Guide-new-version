@@ -232,6 +232,27 @@ export interface I18nTranslations {
 
   tocTitle: string;
   tocSubtitle: string;
+
+  launcherTitle: string;
+  launcherSubtitle: string;
+  launcherAllFeatures: string;
+  launcherGuide: string;
+  homeSearchShort: string;
+  homeInstallShort: string;
+  homeFavoritesShort: string;
+  homeAvailableShort: string;
+  homeProjectsShort: string;
+  homeOpen: string;
+  homeNow: string;
+  homeLive: string;
+  homeSearchHint: string;
+  homeStatusTitle: string;
+  alumniShort: string;
+  tourShort: string;
+  stampShort: string;
+  studentShort: string;
+  greetingsShort: string;
+  announcementsShort: string;
 }
 
 const translations: Record<Language, I18nTranslations> = {
@@ -465,6 +486,27 @@ const translations: Record<Language, I18nTranslations> = {
 
     tocTitle: 'メニュー・目次',
     tocSubtitle: '文化祭ガイドの全機能とセクション一覧',
+
+    launcherTitle: 'ショートカット',
+    launcherSubtitle: 'よく使う機能へ、ワンタップでアクセス',
+    launcherAllFeatures: 'すべての機能',
+    launcherGuide: '特集・案内',
+    homeSearchShort: '検索',
+    homeInstallShort: 'アプリ追加',
+    homeFavoritesShort: 'お気に入り',
+    homeAvailableShort: '空きあり',
+    homeProjectsShort: '企画数',
+    homeOpen: '開く',
+    homeNow: '現在時刻',
+    homeLive: 'ライブ',
+    homeSearchHint: '企画・教室・演目を検索',
+    homeStatusTitle: 'ライブ状況',
+    alumniShort: '同窓会',
+    tourShort: '校内ツアー',
+    stampShort: 'スタンプラリー',
+    studentShort: '生徒ポータル',
+    greetingsShort: 'ごあいさつ',
+    announcementsShort: 'お知らせ',
   },
   en: {
     navHome: 'Home',
@@ -696,6 +738,27 @@ const translations: Record<Language, I18nTranslations> = {
 
     tocTitle: 'Menu & Index',
     tocSubtitle: 'Complete list of festival guide sections and shortcuts',
+
+    launcherTitle: 'Shortcuts',
+    launcherSubtitle: 'One tap to the tools you use most',
+    launcherAllFeatures: 'All features',
+    launcherGuide: 'Features & info',
+    homeSearchShort: 'Search',
+    homeInstallShort: 'Install',
+    homeFavoritesShort: 'Saved',
+    homeAvailableShort: 'Available',
+    homeProjectsShort: 'Projects',
+    homeOpen: 'Open',
+    homeNow: 'Local time',
+    homeLive: 'LIVE',
+    homeSearchHint: 'Search projects, rooms, shows',
+    homeStatusTitle: 'Live status',
+    alumniShort: 'Alumni',
+    tourShort: 'Campus tour',
+    stampShort: 'Stamp rally',
+    studentShort: 'Student portal',
+    greetingsShort: 'Greetings',
+    announcementsShort: 'News',
   },
 };
 

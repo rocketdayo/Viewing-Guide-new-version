@@ -83,6 +83,61 @@ npm run build
 
 ---
 
+---
+
+## ☁️ Cloudflare でのデータ管理（D1）
+
+クラス企画・タイムテーブル・お知らせ・混雑状況は、Google スプレッドシートに代えて Cloudflare D1 から配信できます。サイトは GitHub から Cloudflare Pages にインポート済みの構成を前提としています。
+
+### 構成
+
+| パス | 役割 |
+| --- | --- |
+| `functions/api/content.ts` | `GET /api/content`（公開・読み取り） / `PUT /api/content`（管理者・保存） |
+| `functions/api/congestion.ts` | `GET /api/congestion` / `PUT /api/congestion`（混雑状況） |
+| `functions/api/admin/login.ts` | `POST /api/admin/login`（HMAC 署名トークン発行） |
+| `db/schema.sql` | `documents(key, body, updated_at)` テーブル定義 |
+| `public/_routes.json` | Pages Functions を `/api/*` のみに限定 |
+
+クライアントは起動時に `/api/content` を試し、取得成功時はクラウドモードで動作します（45秒ごとにお知らせ、60秒ごとに混雑状況を再取得）。API が存在しない環境（Express のみの `npm run dev` など）では、従来どおり GAS / ローカルキャッシュへ自動フォールバックします。
+
+### 初回セットアップ
+
+1. D1 データベースを作成します。
+
+```bash
+npx wrangler d1 create sgfes-content
+```
+
+2. スキーマを適用します。
+
+```bash
+npx wrangler d1 execute sgfes-content --remote --file=db/schema.sql
+```
+
+3. Cloudflare ダッシュボード → Workers & Pages → 該当プロジェクト → Settings → Bindings で D1 database を追加します（Variable name は `DB`）。
+
+4. Settings → Variables and Secrets に `ADMIN_PASSWORD` を追加します（任意で `ADMIN_TOKEN_SECRET`。未設定の場合は `ADMIN_PASSWORD` を署名鍵として使用）。
+
+5. 再デプロイします。
+
+6. `/user=alladmin` にログインし、「Cloudflare 保存」タブから「現在のデータをクラウドに保存」を実行します。
+
+以降は `/api/content` が優先され、GAS 同期は実行されません。
+
+### データの更新
+
+- 管理画面の「JSONを読み込んで保存」から、`AppDataState` 形式の JSON を一括で保存できます。
+- 混雑状況は `congestion` ドキュメント（`{"1A": {"level": "smooth", "waitTimeMinutes": 5, ...}}`）に保存します。
+- ローカルで Functions を確認する場合は、ビルド後に Wrangler で起動します。
+
+```bash
+npm run build:pages
+npx wrangler pages dev dist --d1=DB
+```
+
+---
+
 ## 🏫 清教学園高等学校
 - **テーマ**: 清教エナジー！～1度しかない学園生活を楽しもう～
 - **対象**: 全来場者（一般来場可能）

@@ -1,1 +1,12 @@
-/* /index.html 200
+/home / 200
+/schedule / 200
+/classes / 200
+/classes/* / 200
+/congestion / 200
+/bookmarks / 200
+/timeline / 200
+/map / 200
+/faq / 200
+/admin / 200
+/user=alladmin / 200
+/project/* / 200

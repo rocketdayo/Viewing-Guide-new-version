@@ -27,6 +27,7 @@ import { INITIAL_APP_DATA } from './data/defaultData';
 import { fetchLiveGasCongestion, applyGasSyncToProjects } from './utils/congestionSync';
 import { fetchLiveAnnouncements } from './utils/announcementSync';
 import { fetchLiveClassProjects, applyClassProjectsSync } from './utils/classProjectsSync';
+import { fetchCloudContent, fetchCloudCongestion } from './utils/contentClient';
 import { motion, AnimatePresence } from 'motion/react';
 
 export function getAppBasePath(): string {
@@ -117,6 +118,7 @@ export default function App() {
   appDataRef.current = appData;
 
   const isSyncingRef = React.useRef(false);
+  const cloudModeRef = React.useRef(false);
 
   const [isSyncing, setIsSyncing] = useState(false);
   const [lastSyncTime, setLastSyncTime] = useState<Date | null>(null);
@@ -124,6 +126,7 @@ export default function App() {
   const [, setSyncedCount] = useState(0);
 
   const syncCongestion = useCallback(async () => {
+    if (cloudModeRef.current) return;
     const currentData = appDataRef.current;
     const congestionUrl = currentData.gasCongestionUrl;
     if (!congestionUrl) return;
@@ -152,6 +155,7 @@ export default function App() {
   }, []);
 
   const syncAnnouncements = useCallback(async () => {
+    if (cloudModeRef.current) return;
     const currentData = appDataRef.current;
     const announcementUrl = currentData.gasAnnouncementUrl;
     if (!announcementUrl) return;
@@ -172,6 +176,7 @@ export default function App() {
   }, []);
 
   const syncClassProjects = useCallback(async () => {
+    if (cloudModeRef.current) return;
     try {
       const pResult = await fetchLiveClassProjects();
       if (pResult.success && pResult.data && Object.keys(pResult.data).length > 0) {
@@ -199,6 +204,26 @@ export default function App() {
     setSyncError(null);
 
     try {
+      if (cloudModeRef.current) {
+        const cloudCongestion = await fetchCloudCongestion();
+        if (cloudCongestion && Object.keys(cloudCongestion).length > 0) {
+          const { updatedProjects, syncedCount: count } = applyGasSyncToProjects(
+            appDataRef.current.projects || [],
+            cloudCongestion
+          );
+
+          if (count > 0) {
+            setAppData((prev) => {
+              const next = { ...prev, projects: updatedProjects };
+              saveAppData(next);
+              return next;
+            });
+            setLastSyncTime(new Date());
+          }
+        }
+        return;
+      }
+
       await Promise.allSettled([
         syncCongestion(),
         syncAnnouncements(),
@@ -212,6 +237,25 @@ export default function App() {
       setIsSyncing(false);
     }
   }, [syncCongestion, syncAnnouncements, syncClassProjects]);
+
+  const refreshCloudSnapshot = useCallback(async () => {
+    const cloud = await fetchCloudContent();
+    if (!cloud) return;
+
+    setAppData((prev) => {
+      const next: AppDataState = {
+        ...prev,
+        festivalTitle: cloud.festivalTitle || prev.festivalTitle,
+        festivalTheme: cloud.festivalTheme || prev.festivalTheme,
+        dates: cloud.dates || prev.dates,
+        greetings: cloud.greetings?.length ? cloud.greetings : prev.greetings,
+        schedules: cloud.schedules?.length ? cloud.schedules : prev.schedules,
+        announcements: cloud.announcements,
+      };
+      saveAppData(next);
+      return next;
+    });
+  }, []);
 
   const pendingAnchorRef = useRef<string | null>(null);
 
@@ -376,21 +420,45 @@ export default function App() {
   }, [scrollToAnchor]);
 
   useEffect(() => {
-    fetchServerAppData().then((serverData) => {
+    let cancelled = false;
+
+    const bootstrap = async () => {
+      const cloud = await fetchCloudContent();
+      if (cancelled) return;
+
+      if (cloud) {
+        cloudModeRef.current = true;
+        setAppData(cloud);
+        saveAppData(cloud);
+        syncNow();
+        return;
+      }
+
+      const serverData = await fetchServerAppData();
+      if (cancelled) return;
       if (serverData) {
         setAppData(serverData);
         saveAppData(serverData);
       }
-    });
+      syncNow();
+    };
 
-    syncNow();
+    bootstrap();
 
     const congestionTimer = setInterval(() => {
-      syncCongestion();
+      if (cloudModeRef.current) {
+        syncNow();
+      } else {
+        syncCongestion();
+      }
     }, 60000);
 
     const announcementTimer = setInterval(() => {
-      syncAnnouncements();
+      if (cloudModeRef.current) {
+        refreshCloudSnapshot();
+      } else {
+        syncAnnouncements();
+      }
     }, 45000);
 
     const classProjectsTimer = setInterval(() => {
@@ -398,11 +466,12 @@ export default function App() {
     }, 15 * 60 * 1000);
 
     return () => {
+      cancelled = true;
       clearInterval(congestionTimer);
       clearInterval(announcementTimer);
       clearInterval(classProjectsTimer);
     };
-  }, [syncNow, syncCongestion, syncAnnouncements, syncClassProjects]);
+  }, [syncNow, syncCongestion, syncAnnouncements, syncClassProjects, refreshCloudSnapshot]);
 
   const handleDataUpdate = (newData: AppDataState) => {
     setAppData(newData);
@@ -439,7 +508,7 @@ export default function App() {
           bookmarksCount={(bookmarks || []).length}
         />
         
-        <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-8 min-h-[calc(100vh-14rem)]">
+        <main className={currentPage === 'home' ? 'min-h-[calc(100vh-14rem)]' : 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-8 min-h-[calc(100vh-14rem)]'}>
           <AnimatePresence mode="wait">
             <motion.div
               key={currentPage}
@@ -459,6 +528,7 @@ export default function App() {
                   onNavigate={handleNavigate}
                   onSelectProject={handleSelectProject}
                   onOpenToc={handleOpenToc}
+                  onOpenSearch={handleOpenSearch}
                   onOpenPwaModal={() => setShowPwaModal(true)}
                   bookmarks={bookmarks || []}
                 />
