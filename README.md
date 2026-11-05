@@ -125,6 +125,19 @@ npx wrangler d1 execute sgfes-content --remote --file=db/schema.sql
 
 以降は `/api/content` が優先され、GAS 同期は実行されません。
 
+### GAS から送信する
+
+`gas/uploadContent.gs` を Apps Script に貼り付け、スクリプトプロパティに `ADMIN_PASSWORD` を設定します（`CLOUD_BASE_URL` は `https://viewing-guide-new-version.pages.dev` を設定済み）。
+
+```javascript
+uploadContent({ projects: projects, schedules: schedules });
+```
+
+- トークンは毎回 `/api/admin/login` で取得します（有効期限12時間、保存は不要）
+- `PUT /api/content` は既存ドキュメントとトップレベルのキーをマージするため、送ったキーだけが更新されます
+- 本文の上限は 4MB。反映はページ再読み込み時（お知らせ・タイムテーブルは45秒ごと、混雑は60秒ごと）
+- 失敗時は `401`（パスワード相違・トークン期限切れ）、`503`（`ADMIN_PASSWORD` 未設定）、`413`（サイズ超過）を返します
+
 ### データの更新
 
 - 管理画面の「JSONを読み込んで保存」から、`AppDataState` 形式の JSON を一括で保存できます。

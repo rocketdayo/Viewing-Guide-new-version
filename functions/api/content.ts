@@ -52,7 +52,23 @@ export const onRequestPut: PagesFunction<Env> = async ({ request, env }) => {
       return jsonResponse({ success: false, error: 'data must be an object' }, 400);
     }
 
-    const updatedAt = await writeDocument(env.DB, 'content', JSON.stringify(data));
+    const existing = await readDocument(env.DB, 'content');
+    let merged: Record<string, unknown> = data as Record<string, unknown>;
+    if (existing) {
+      try {
+        const previous = JSON.parse(existing.body);
+        if (previous && typeof previous === 'object' && !Array.isArray(previous)) {
+          merged = {
+            ...(previous as Record<string, unknown>),
+            ...(data as Record<string, unknown>),
+          };
+        }
+      } catch {
+        merged = data as Record<string, unknown>;
+      }
+    }
+
+    const updatedAt = await writeDocument(env.DB, 'content', JSON.stringify(merged));
 
     return jsonResponse({ success: true, updatedAt }, 200, { 'cache-control': 'no-store' });
   } catch (error) {

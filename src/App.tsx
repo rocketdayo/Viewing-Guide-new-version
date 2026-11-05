@@ -328,6 +328,7 @@ export default function App() {
 
     setCurrentPage(page);
     setSelectedProjectId(targetProjectId);
+    window.dispatchEvent(new Event('app-route-change'));
 
     if (!targetAnchor) {
       pendingAnchorRef.current = null;
