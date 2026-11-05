@@ -29,12 +29,13 @@ function syncAllToCloud() {
   try {
     const announcementResult = syncAnnouncementsToCloud();
     const projectResult = syncClassProjectsToCloud();
-    return {
-      status: 'success',
-      message: 'お知らせ ' + announcementResult.count + ' 件 / クラス企画 ' + projectResult.count + ' 件を保存しました'
-    };
+    const message = 'お知らせ ' + announcementResult.count + ' 件 / クラス企画 ' + projectResult.count + ' 件を保存しました';
+    Logger.log(message);
+    return { status: 'success', message: message };
   } catch (error) {
-    return { status: 'error', message: '同期に失敗しました: ' + error.toString() };
+    const message = '同期に失敗しました: ' + error.toString();
+    Logger.log(message);
+    return { status: 'error', message: message };
   }
 }
 
@@ -80,6 +81,7 @@ function syncAnnouncementsToCloud() {
   }
 
   uploadContent({ announcements: announcements });
+  Logger.log('お知らせ ' + announcements.length + ' 件を保存しました');
   return { status: 'success', count: announcements.length, data: announcements };
 }
 
@@ -172,6 +174,7 @@ function syncClassProjectsToCloud() {
   });
 
   uploadContent({ projects: projects });
+  Logger.log('クラス企画 ' + projects.length + ' 件を保存しました');
   return { status: 'success', count: projects.length, data: projects };
 }
 
