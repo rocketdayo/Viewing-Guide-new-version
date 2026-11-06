@@ -177,7 +177,9 @@ uploadContent({ projects: projects, schedules: schedules });
       return;
 ```
 
-`syncCongestionToCloud()` は内部で例外を処理するため、同期に失敗してもシートへの保存は成功したままです（理由は実行ログに出ます）。サイトは `/api/congestion` を優先して読み、空のときだけ GAS / CSV へフォールバックします。
+`syncCongestionToCloud()` は内部で例外を処理するため、同期に失敗してもシートへの保存は成功したままです（理由は実行ログに出ます）。
+
+`gas/congestionCode.gs` は上記の呼び出しを組み込んだ `Code.gs` の完成版です。既存の `Code.gs` を置き換えても使えます（`syncCongestionToCloud()` の戻り値を待たずに返していた場合は、このファイルの形に合わせてください）。サイトは `/api/congestion` を優先して読み、空のときだけ GAS / CSV へフォールバックします。
 
 ### データの更新
 
