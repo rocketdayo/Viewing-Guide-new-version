@@ -229,7 +229,7 @@ export const ClassesView: React.FC<ClassesViewProps> = ({
         </motion.button>
       </motion.div>
 
-      <div className="sticky top-16 z-20 bg-white/95 backdrop-blur border border-slate-200 rounded-xs shadow-xs p-2.5 space-y-2">
+      <div className="sticky top-[var(--app-header-height)] z-20 bg-white/95 backdrop-blur border border-slate-200 rounded-xs shadow-xs p-2.5 space-y-2">
         <div className="flex items-center gap-1.5 sm:gap-2">
           <div className="relative flex-1 min-w-0">
             <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />

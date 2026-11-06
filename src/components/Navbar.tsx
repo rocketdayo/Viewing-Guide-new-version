@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { 
   Home, 
   Calendar, 
@@ -38,6 +38,28 @@ export const Navbar: React.FC<NavbarProps> = ({
   bookmarksCount,
 }) => {
   const { language, toggleLanguage, t } = useI18n();
+  const headerRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    const node = headerRef.current;
+    if (!node) return;
+
+    const applyHeight = () => {
+      const height = Math.round(node.getBoundingClientRect().height);
+      document.documentElement.style.setProperty('--app-header-height', `${height}px`);
+    };
+
+    applyHeight();
+
+    if (typeof ResizeObserver === 'undefined') {
+      window.addEventListener('resize', applyHeight);
+      return () => window.removeEventListener('resize', applyHeight);
+    }
+
+    const observer = new ResizeObserver(applyHeight);
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
 
   interface NavItem {
     id: string;
@@ -64,7 +86,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   );
 
   return (
-    <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200/80 shadow-2xs">
+    <header ref={headerRef} className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200/80 shadow-2xs">
       {pinnedAnnouncement && (
         <motion.div 
           initial={{ opacity: 0, height: 0 }}

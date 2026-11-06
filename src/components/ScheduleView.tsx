@@ -795,7 +795,7 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
         <div className="space-y-6">
           {groupedByHour.map((group) => (
             <div key={group.hourLabel} className="space-y-2.5">
-              <div className="flex items-center space-x-2 sticky top-16 z-10 bg-slate-50/95 backdrop-blur-xs py-1.5">
+              <div className="flex items-center space-x-2 sticky top-[var(--app-header-height)] z-10 bg-slate-50/95 backdrop-blur-xs py-1.5">
                 <span className="font-mono font-black text-xs sm:text-sm bg-slate-900 text-white px-2.5 py-1 rounded-xs shadow-2xs">
                   {group.hourLabel}
                 </span>

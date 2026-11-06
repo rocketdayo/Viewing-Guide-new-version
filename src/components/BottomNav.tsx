@@ -24,7 +24,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({
   ];
 
   return (
-    <nav className="sm:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-lg border-t border-slate-200/90 shadow-[0_-4px_20px_rgba(0,0,0,0.06)] px-2 py-1.5">
+    <nav className="sm:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-lg border-t border-slate-200/90 shadow-[0_-4px_20px_rgba(0,0,0,0.06)] px-1.5 pt-1 pb-[max(0.375rem,env(safe-area-inset-bottom))]">
       <div className="flex items-center justify-around">
         {navItems.map((item) => {
           const Icon = item.icon;
@@ -37,7 +37,9 @@ export const BottomNav: React.FC<BottomNavProps> = ({
                 setCurrentPage(item.id);
                 window.scrollTo({ top: 0, behavior: 'smooth' });
               }}
-              className="relative flex flex-col items-center justify-center py-1 px-2.5 rounded-xs transition-all cursor-pointer"
+              aria-label={item.label}
+              aria-current={isActive ? 'page' : undefined}
+              className="relative flex min-h-[46px] min-w-0 flex-1 flex-col items-center justify-center rounded-lg px-1 py-1 transition-all cursor-pointer"
             >
               <div className="relative">
                 <Icon
@@ -49,7 +51,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({
                 />
               </div>
               <span
-                className={`text-[10px] mt-0.5 font-bold tracking-tight transition-colors ${
+                className={`text-[10px] mt-0.5 max-w-full truncate font-bold tracking-tight transition-colors ${
                   isActive
                     ? 'text-emerald-900'
                     : 'text-slate-400'

@@ -10,8 +10,14 @@
 }
 
 @layer base {
+  :root {
+    --app-header-height: 4rem;
+    --app-safe-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
   html {
     scroll-behavior: smooth;
+    scroll-padding-top: calc(var(--app-header-height) + 0.5rem);
     -webkit-text-size-adjust: 100%;
   }
 
@@ -24,6 +30,7 @@
     text-rendering: optimizeLegibility;
     user-select: none;
     -webkit-user-select: none;
+    overflow-x: clip;
   }
 
   input,
@@ -36,6 +43,7 @@
   button,
   a {
     -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
   }
 
   :focus-visible {
@@ -346,6 +354,15 @@
       font-size: 11px;
     }
   }
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }
 
 .font-brand {
