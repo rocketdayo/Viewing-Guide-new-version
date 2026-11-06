@@ -154,6 +154,31 @@ uploadContent({ projects: projects, schedules: schedules });
 
 - 説明欄の `会場: C棟3階 1-A教室` と `時間: 9:00〜14:30` は会場・時間として抽出し、本文からは取り除きます
 
+### 混雑状況を入力と同時に送信する（`gas/congestionSync.gs`）
+
+混雑状況の Apps Script プロジェクト（`status` シート）に `gas/congestionSync.gs` を追加すると、シートの内容を D1 の `congestion` ドキュメントへ送信できます。
+
+- スクリプトプロパティ `ADMIN_PASSWORD` を設定します
+- `syncCongestionToCloud()` — シート全件を `/api/congestion` へ PUT
+- `installCongestionSyncTrigger()` — 5分ごとの自動実行（保険用・任意）
+- クラス名は `1A` / `1-A` / `1年A組` / 全角表記に対応し、`1A` 形式のキーで保存します
+- 状況は `smooth` / `moderate` / `crowded` / `ticket` / `closed` に変換し、詳細に「整理券」が含まれる場合は `ticket` にします
+
+入力ページから即時反映する場合は、`sendStatusByKey()` の `setValues()` の直後に1行追加します。
+
+```javascript
+      sheet.getRange(i + 1, 3, 1, 4).setValues([[
+        status,
+        waitTime !== "" ? waitTime : 0,
+        detail || "",
+        now
+      ]]);
+      syncCongestionToCloud();
+      return;
+```
+
+`syncCongestionToCloud()` は内部で例外を処理するため、同期に失敗してもシートへの保存は成功したままです（理由は実行ログに出ます）。サイトは `/api/congestion` を優先して読み、空のときだけ GAS / CSV へフォールバックします。
+
 ### データの更新
 
 - 管理画面の「JSONを読み込んで保存」から、`AppDataState` 形式の JSON を一括で保存できます。
