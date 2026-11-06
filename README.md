@@ -138,11 +138,20 @@ uploadContent({ projects: projects, schedules: schedules });
 - 本文の上限は 4MB。反映はページ再読み込み時（お知らせ・タイムテーブルは45秒ごと、混雑は60秒ごと）
 - 失敗時は `401`（パスワード相違・トークン期限切れ）、`503`（`ADMIN_PASSWORD` 未設定）、`413`（サイズ超過）を返します
 
-スプレッドシートから直接同期する場合は、同じ Apps Script プロジェクトに `gas/contentSync.gs` を追加します。
+スプレッドシートから直接同期する場合は、同じ Apps Script プロジェクトに次のファイルを追加します。
 
-- `syncAllToCloud()` — お知らせシート（`ANNOUNCEMENT_SHEET_ID`）とクラス企画シート（`CLASS_PROJECT_SHEET_ID`）をまとめて保存
+- `gas/contentSync.gs` — お知らせシート（`ANNOUNCEMENT_SHEET_ID`）の同期
+- `gas/classProjectSync.gs` — クラス企画シート（`CLASS_PROJECT_SHEET_ID`）の同期
+
+どちらも `uploadContent()` を使うため、`gas/uploadContent.gs` と同じプロジェクトに置いてください。片方だけ貼って使うこともできます。
+
+- `syncAnnouncementsToCloud()` / `syncClassProjectsToCloud()` — それぞれ単体で保存
+- `syncAllToCloud()` — あるファイルだけで利用できる方をまとめて保存
 - `installAutoSyncTrigger()` — 5分ごとの自動同期を設定（既存の同名トリガーは置き換え）
-- クラス企画の列は「クラス / タイトル / キャッチコピー / カテゴリ / 団体名 / 説明 / 所要時間 / 定員 / 注意 / 整理券 / 価格 / 見どころ1〜3」の並びに対応（先頭が `1A` 形式の旧レイアウトも可）
+- 実行ログに件数（`お知らせ n 件を保存しました` など）を出力します
+
+クラス企画シートは、1行目に `タイトル` を含む見出しがあればその見出し名から列を判定します。見出しがない場合は「クラス / タイトル / キャッチコピー / カテゴリ / 団体名 / 説明 / 所要時間 / 定員 / 注意 / 整理券 / 価格 / 見どころ1〜3」の並びとして読みます（先頭が `1A` 形式の旧レイアウトも可）。
+
 - 説明欄の `会場: C棟3階 1-A教室` と `時間: 9:00〜14:30` は会場・時間として抽出し、本文からは取り除きます
 
 ### データの更新
