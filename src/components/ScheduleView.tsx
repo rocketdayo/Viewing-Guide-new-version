@@ -23,7 +23,8 @@ import {
   Bookmark,
   ChevronRight,
   ListFilter,
-  Columns
+  Columns,
+  LayoutGrid
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { ScheduleEvent } from '../types';
@@ -45,6 +46,7 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
   const [selectedType, setSelectedType] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [viewMode, setViewMode] = useState<'timeline' | 'venues'>('timeline');
+  const [density, setDensity] = useState<'compact' | 'cards'>('compact');
   const [statusFilter, setStatusFilter] = useState<'all' | 'current' | 'upcoming'>('all');
   const [bookmarkedIds, setBookmarkedIds] = useState<string[]>(() => {
     try {
@@ -349,6 +351,64 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
     }
   };
 
+  const renderCompactEvent = (event: ScheduleEvent) => {
+    const status = getEventStatus(event.startTime, event.endTime, event.day);
+    const venueColor = getVenueColor(event.venue);
+    const isBookmarked = bookmarkedIds.includes(event.id);
+
+    return (
+      <div
+        key={event.id}
+        id={event.id}
+        onClick={() => setDetailModalEvent(event)}
+        className={`bg-white border border-slate-200/90 border-l-4 ${venueColor.accent} rounded-xs px-2.5 py-2 flex items-center gap-2.5 cursor-pointer transition-colors hover:bg-slate-50 ${
+          status === 'current' ? 'ring-1 ring-emerald-400/50 bg-emerald-50/20' : ''
+        }`}
+      >
+        <div className="w-24 sm:w-28 shrink-0 min-w-0">
+          <div className="font-mono text-[11px] sm:text-xs font-black text-slate-900 leading-tight">
+            {event.startTime}–{event.endTime}
+          </div>
+          <div className="text-[10px] font-bold text-slate-500 truncate mt-0.5">
+            {translateVenue(event.venue, language)}
+            {event.stagePosition ? `・${event.stagePosition}` : ''}
+          </div>
+        </div>
+
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-1.5">
+            <h3 className="text-sm font-bold text-slate-900 truncate">{event.title}</h3>
+            {status === 'current' && (
+              <span className="shrink-0 bg-emerald-600 text-white text-[9px] font-black px-1.5 py-0.5 rounded-xs">
+                NOW
+              </span>
+            )}
+            {event.isImportant && (
+              <span className="shrink-0 text-[9px] font-bold text-rose-700 bg-rose-50 border border-rose-200 px-1.5 py-0.5 rounded-xs">
+                {language === 'en' ? 'Key' : '注目'}
+              </span>
+            )}
+          </div>
+          <p className="text-[11px] text-slate-500 truncate mt-0.5">
+            {event.performer}
+            {event.performerType ? ` ・ ${translatePerformerType(event.performerType, language)}` : ''}
+            {event.category ? ` ・ ${translateCategory(event.category, language)}` : ''}
+          </p>
+        </div>
+
+        <button
+          onClick={(e) => toggleBookmark(event.id, e)}
+          className="shrink-0 p-1 text-slate-300 hover:text-amber-500 transition-colors cursor-pointer"
+          title={language === 'en' ? 'Bookmark' : 'お気に入り登録'}
+        >
+          <Bookmark className={`w-3.5 h-3.5 ${isBookmarked ? 'fill-amber-400 text-amber-500' : ''}`} />
+        </button>
+
+        <ChevronRight className="w-3.5 h-3.5 text-slate-300 shrink-0" />
+      </div>
+    );
+  };
+
   return (
     <div className="space-y-5 pb-24 max-w-6xl mx-auto px-3 sm:px-4">
       {toastMessage && (
@@ -383,6 +443,29 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
               <Share2 className="w-3.5 h-3.5 text-sky-700" />
               <span>{language === 'en' ? 'Share' : '友達にシェア'}</span>
             </button>
+
+            {viewMode === 'timeline' && (
+            <div className="flex items-center bg-slate-100 p-0.5 rounded-xs border border-slate-200">
+              <button
+                onClick={() => setDensity('compact')}
+                className={`p-1.5 rounded-xs transition-colors cursor-pointer ${
+                  density === 'compact' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-600 hover:text-slate-900'
+                }`}
+                title={language === 'en' ? 'Compact rows' : 'コンパクト表示'}
+              >
+                <ListFilter className="w-3.5 h-3.5" />
+              </button>
+              <button
+                onClick={() => setDensity('cards')}
+                className={`p-1.5 rounded-xs transition-colors cursor-pointer ${
+                  density === 'cards' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-600 hover:text-slate-900'
+                }`}
+                title={language === 'en' ? 'Card view' : 'カード表示'}
+              >
+                <LayoutGrid className="w-3.5 h-3.5" />
+              </button>
+            </div>
+            )}
 
             <div className="flex items-center bg-slate-100 p-0.5 rounded-xs border border-slate-200">
               <button
@@ -511,7 +594,7 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
           </span>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-1.5">
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
           {venueOptions.map((v) => {
             const isSelected = selectedVenue === v.id;
             const Icon = v.icon;
@@ -521,23 +604,19 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
               <button
                 key={v.id}
                 onClick={() => setSelectedVenue(v.id)}
-                className={`p-2.5 rounded-xs border text-left transition-all cursor-pointer flex flex-col justify-between h-16 ${
+                className={`shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-xs border text-xs font-bold transition-colors cursor-pointer ${
                   isSelected
                     ? 'bg-slate-900 border-slate-900 text-white shadow-2xs'
-                    : 'bg-white border-slate-200 text-slate-800 hover:border-slate-300 hover:bg-slate-50'
+                    : 'bg-white border-slate-200 text-slate-700 hover:border-slate-300 hover:bg-slate-50'
                 }`}
               >
-                <div className="flex items-center justify-between w-full">
-                  <Icon className={`w-3.5 h-3.5 ${isSelected ? 'text-sky-300' : 'text-slate-600'}`} />
-                  <span className={`text-[10px] font-bold px-1.5 py-0.2 rounded-xs ${
-                    isSelected ? 'bg-slate-800 text-sky-200' : 'bg-slate-100 text-slate-700'
-                  }`}>
-                    {count}
-                  </span>
-                </div>
-                <div className="font-bold text-[11px] sm:text-xs leading-tight line-clamp-1">
-                  {language === 'en' ? v.labelEn : v.labelJa}
-                </div>
+                <Icon className={`w-3.5 h-3.5 ${isSelected ? 'text-sky-300' : 'text-slate-500'}`} />
+                <span className="whitespace-nowrap">{language === 'en' ? v.labelEn : v.labelJa}</span>
+                <span className={`text-[10px] font-mono px-1 py-0.2 rounded-xs ${
+                  isSelected ? 'bg-slate-800 text-sky-200' : 'bg-slate-100 text-slate-600'
+                }`}>
+                  {count}
+                </span>
               </button>
             );
           })}
@@ -716,7 +795,7 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
         <div className="space-y-6">
           {groupedByHour.map((group) => (
             <div key={group.hourLabel} className="space-y-2.5">
-              <div className="flex items-center space-x-2 sticky top-14 z-10 bg-slate-50/95 backdrop-blur-xs py-1.5">
+              <div className="flex items-center space-x-2 sticky top-16 z-10 bg-slate-50/95 backdrop-blur-xs py-1.5">
                 <span className="font-mono font-black text-xs sm:text-sm bg-slate-900 text-white px-2.5 py-1 rounded-xs shadow-2xs">
                   {group.hourLabel}
                 </span>
@@ -726,6 +805,11 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
                 </span>
               </div>
 
+              {density === 'compact' ? (
+                <div className="space-y-1.5">
+                  {group.events.map((event) => renderCompactEvent(event))}
+                </div>
+              ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 {group.events.map((event) => {
                   const status = getEventStatus(event.startTime, event.endTime, event.day);
@@ -840,6 +924,7 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
                   );
                 })}
               </div>
+              )}
             </div>
           ))}
         </div>

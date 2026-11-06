@@ -7,6 +7,9 @@ import {
   ChevronRight, 
   Ticket, 
   SlidersHorizontal,
+  List,
+  LayoutGrid,
+  X,
   Radio,
   FileText
 } from 'lucide-react';
@@ -40,6 +43,19 @@ export const ClassesView: React.FC<ClassesViewProps> = ({
   const [onlyOnlineTickets, setOnlyOnlineTickets] = useState<boolean>(false);
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [sortBy, setSortBy] = useState<'default' | 'waitTime' | 'title'>('default');
+  const [viewMode, setViewMode] = useState<'compact' | 'poster'>('compact');
+  const [showFilters, setShowFilters] = useState<boolean>(false);
+
+  const resetFilters = () => {
+    setSelectedGrade('all');
+    setSelectedCategory('all');
+    setSelectedBuilding('all');
+    setSelectedCongestion('all');
+    setOnlyBookmarks(false);
+    setOnlyOnlineTickets(false);
+    setSearchQuery('');
+    setSortBy('default');
+  };
 
   const categories = [
     'all',
@@ -118,6 +134,30 @@ export const ClassesView: React.FC<ClassesViewProps> = ({
     safeBookmarks,
   ]);
 
+  const activeFilterCount = [
+    selectedGrade !== 'all',
+    selectedCategory !== 'all',
+    selectedBuilding !== 'all',
+    selectedCongestion !== 'all',
+    onlyBookmarks,
+    onlyOnlineTickets,
+    sortBy !== 'default',
+    Boolean(searchQuery.trim()),
+  ].filter(Boolean).length;
+
+  const groupedProjects = useMemo(() => {
+    const order = ['1年', '2年', '3年', 'クラブ・有志', '同窓会・特別企画'];
+    const map = new Map<string, ClassProject[]>();
+    filteredProjects.forEach((proj) => {
+      const key = order.includes(proj.grade) ? proj.grade : 'その他';
+      if (!map.has(key)) map.set(key, []);
+      map.get(key)!.push(proj);
+    });
+    return order
+      .filter((grade) => map.has(grade))
+      .map((grade) => ({ grade, items: map.get(grade)! }));
+  }, [filteredProjects]);
+
   const renderCongestionBadge = (level: CongestionLevel, waitTime: number) => {
     switch (level) {
       case 'smooth':
@@ -189,28 +229,83 @@ export const ClassesView: React.FC<ClassesViewProps> = ({
         </motion.button>
       </motion.div>
 
-      <div className="p-4 sm:p-5 rounded-xs bg-white border border-slate-200 shadow-xs space-y-4">
-        <div className="flex flex-col gap-3">
-          <div className="relative w-full">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+      <div className="sticky top-16 z-20 bg-white/95 backdrop-blur border border-slate-200 rounded-xs shadow-xs p-2.5 space-y-2">
+        <div className="flex items-center gap-1.5 sm:gap-2">
+          <div className="relative flex-1 min-w-0">
+            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               id="classes-search-input"
               type="text"
               placeholder={t.classesSearchPlaceholder}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-9 pr-4 py-2 rounded-xs border border-slate-200 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 bg-slate-50"
+              className="w-full pl-9 pr-9 py-1.5 rounded-xs border border-slate-200 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 bg-slate-50"
             />
             {searchQuery && (
               <button
                 onClick={() => setSearchQuery('')}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-slate-400 hover:text-slate-600 cursor-pointer"
+                className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-600 cursor-pointer"
+                aria-label={language === 'en' ? 'Clear search' : '検索をクリア'}
               >
-                {language === 'en' ? 'Clear' : 'クリア'}
+                <X className="w-3.5 h-3.5" />
               </button>
             )}
           </div>
 
+          <button
+            onClick={() => setShowFilters(!showFilters)}
+            className={`relative shrink-0 flex items-center gap-1 px-2.5 py-1.5 rounded-xs border text-xs font-bold transition-colors cursor-pointer ${
+              showFilters
+                ? 'bg-slate-900 text-white border-slate-900'
+                : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+            }`}
+          >
+            <SlidersHorizontal className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">{language === 'en' ? 'Filters' : '絞り込み'}</span>
+            {activeFilterCount > 0 && (
+              <span className="absolute -top-1.5 -right-1.5 bg-emerald-600 text-white text-[10px] font-black px-1.5 rounded-full">
+                {activeFilterCount}
+              </span>
+            )}
+          </button>
+
+          <div className="shrink-0 flex items-center bg-slate-100 p-0.5 rounded-xs border border-slate-200">
+            <button
+              onClick={() => setViewMode('compact')}
+              className={`p-1.5 rounded-xs transition-colors cursor-pointer ${
+                viewMode === 'compact' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-500 hover:text-slate-800'
+              }`}
+              title={language === 'en' ? 'Compact list' : '一覧表示'}
+            >
+              <List className="w-3.5 h-3.5" />
+            </button>
+            <button
+              onClick={() => setViewMode('poster')}
+              className={`p-1.5 rounded-xs transition-colors cursor-pointer ${
+                viewMode === 'poster' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-500 hover:text-slate-800'
+              }`}
+              title={language === 'en' ? 'Poster grid' : 'ポスター表示'}
+            >
+              <LayoutGrid className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        </div>
+
+        <div className="flex items-center justify-between gap-2 text-[11px] font-bold text-slate-500 px-0.5">
+          <span>
+            {t.matchingProjects}: {filteredProjects.length} / {t.totalProjects}: {safeProjects.length}
+          </span>
+          {activeFilterCount > 0 && (
+            <button onClick={resetFilters} className="text-emerald-600 hover:text-emerald-800 cursor-pointer shrink-0">
+              {t.clearFilter}
+            </button>
+          )}
+        </div>
+      </div>
+
+      {showFilters && (
+      <div className="p-4 sm:p-5 rounded-xs bg-white border border-slate-200 shadow-xs space-y-4">
+        <div className="flex flex-col gap-3">
           <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 sm:gap-3">
             <div className="w-full sm:w-auto">
               <select
@@ -344,6 +439,7 @@ export const ClassesView: React.FC<ClassesViewProps> = ({
           </div>
         </div>
       </div>
+      )}
 
       <div className="space-y-3">
         <div className="flex items-center justify-between px-1">
@@ -372,7 +468,7 @@ export const ClassesView: React.FC<ClassesViewProps> = ({
               {t.showAllProjects}
             </button>
           </div>
-        ) : (
+        ) : viewMode === 'poster' ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             <AnimatePresence>
               {filteredProjects.map((proj, idx) => {
@@ -472,6 +568,86 @@ export const ClassesView: React.FC<ClassesViewProps> = ({
                 );
               })}
             </AnimatePresence>
+          </div>
+        ) : (
+          <div className="space-y-5">
+            {groupedProjects.map((group) => (
+              <div key={group.grade} className="space-y-1.5">
+                <div className="flex items-center gap-2 px-1">
+                  <span className="text-xs font-black text-slate-900">{translateGrade(group.grade, language)}</span>
+                  <span className="text-[11px] font-bold text-slate-500">{group.items.length}{language === 'en' ? '' : '件'}</span>
+                  <div className="h-px bg-slate-200 flex-1" />
+                </div>
+                <div className="bg-white border border-slate-200 rounded-xs overflow-hidden divide-y divide-slate-100">
+                  {group.items.map((proj) => {
+                    const posterStem = getClassPosterStem(proj);
+                    const isBookmarked = bookmarks.includes(proj.id);
+                    const needsTicket = onlineTicketClassIds.includes(proj.id) || Boolean(proj.onlineTicketUrl || proj.onlineTicketNote) || proj.ticketText === 'あり' || proj.congestion?.ticketRequired;
+
+                    return (
+                      <div
+                        key={proj.id}
+                        id={`class-card-${proj.id}`}
+                        onClick={() => onSelectProject(proj.id)}
+                        className="flex items-center gap-2.5 px-2.5 py-2 hover:bg-emerald-50/40 cursor-pointer group"
+                      >
+                        {posterStem && (
+                          <img
+                            src={`/classposter/${posterStem}.png`}
+                            alt=""
+                            loading="lazy"
+                            className="w-9 h-12 shrink-0 rounded-xs object-cover border border-slate-200 bg-slate-100"
+                          />
+                        )}
+
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center gap-1.5">
+                            <span className="shrink-0 text-[10px] font-black text-emerald-900 bg-emerald-50 border border-emerald-100 px-1.5 py-0.5 rounded-xs">
+                              {proj.classNumber}
+                            </span>
+                            <h3 className="text-sm font-bold text-slate-900 truncate group-hover:text-emerald-700">
+                              {proj.title}
+                            </h3>
+                            {needsTicket && <Ticket className="w-3 h-3 text-purple-600 shrink-0" />}
+                          </div>
+                          <p className="text-[11px] text-slate-500 truncate mt-0.5">
+                            {proj.catchphrase}
+                          </p>
+                        </div>
+
+                        <div className="hidden sm:flex items-center gap-1 shrink-0 text-[11px] text-slate-500 max-w-[150px]">
+                          <MapPin className="w-3 h-3 shrink-0 text-slate-400" />
+                          <span className="truncate">{proj.location}</span>
+                        </div>
+
+                        <span className="hidden lg:inline-block shrink-0 text-[10px] font-bold text-slate-600 bg-slate-100 px-1.5 py-0.5 rounded-xs">
+                          {proj.rawCategory || translateCategory(proj.category, language)}
+                        </span>
+
+                        <div className="shrink-0 hidden md:block">
+                          {renderCongestionBadge(proj.congestion.level, proj.congestion.waitTimeMinutes)}
+                        </div>
+
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onToggleBookmark(proj.id);
+                          }}
+                          className={`shrink-0 p-1 rounded transition-colors cursor-pointer ${
+                            isBookmarked ? 'text-amber-500' : 'text-slate-300 hover:text-slate-500'
+                          }`}
+                          title={t.bookmarksOnly}
+                        >
+                          <Bookmark className={`w-4 h-4 ${isBookmarked ? 'fill-amber-500' : ''}`} />
+                        </button>
+
+                        <ChevronRight className="w-3.5 h-3.5 text-slate-300 shrink-0" />
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
           </div>
         )}
       </div>
