@@ -268,7 +268,10 @@ export default function App() {
     if (el) {
       const rect = el.getBoundingClientRect();
       const scrollTop = window.pageYOffset || document.documentElement.scrollTop;
-      const navbarHeight = 70;
+      const headerVar = parseFloat(
+        getComputedStyle(document.documentElement).getPropertyValue('--app-header-height')
+      );
+      const navbarHeight = Number.isFinite(headerVar) && headerVar > 0 ? headerVar + 8 : 78;
       const targetY = Math.max(0, rect.top + scrollTop - navbarHeight);
 
       window.scrollTo({

@@ -158,6 +158,36 @@ export const ClassesView: React.FC<ClassesViewProps> = ({
       .map((grade) => ({ grade, items: map.get(grade)! }));
   }, [filteredProjects]);
 
+  const mobileTone = (level: CongestionLevel) => {
+    switch (level) {
+      case 'smooth':
+        return 'bg-emerald-50 text-emerald-700';
+      case 'moderate':
+        return 'bg-amber-50 text-amber-700';
+      case 'crowded':
+        return 'bg-rose-50 text-rose-700';
+      case 'ticket':
+        return 'bg-purple-50 text-purple-700';
+      default:
+        return 'bg-slate-100 text-slate-600';
+    }
+  };
+
+  const mobileDot = (level: CongestionLevel) => {
+    switch (level) {
+      case 'smooth':
+        return 'bg-emerald-500';
+      case 'moderate':
+        return 'bg-amber-500';
+      case 'crowded':
+        return 'bg-rose-500 animate-pulse';
+      case 'ticket':
+        return 'bg-purple-500';
+      default:
+        return 'bg-slate-400';
+    }
+  };
+
   const renderCongestionBadge = (level: CongestionLevel, waitTime: number) => {
     switch (level) {
       case 'smooth':
@@ -442,12 +472,6 @@ export const ClassesView: React.FC<ClassesViewProps> = ({
       )}
 
       <div className="space-y-3">
-        <div className="flex items-center justify-between px-1">
-          <span className="text-xs font-bold text-slate-500">
-            {t.matchingProjects}: {filteredProjects.length} / {t.totalProjects}: {projects.length}
-          </span>
-        </div>
-
         {filteredProjects.length === 0 ? (
           <div className="p-12 text-center rounded-xs bg-white border border-slate-200 space-y-3">
             <SlidersHorizontal className="w-8 h-8 text-slate-300 mx-auto" />
@@ -527,7 +551,7 @@ export const ClassesView: React.FC<ClassesViewProps> = ({
 
                       <div className="flex gap-3 items-start">
                         {getClassPosterStem(proj) && (
-                          <div className="w-16 h-22 shrink-0 rounded-xs overflow-hidden bg-slate-100 border border-slate-200 shadow-2xs">
+                          <div className="w-16 h-[88px] shrink-0 rounded-xs overflow-hidden bg-slate-100 border border-slate-200 shadow-2xs">
                             <img
                               src={`/classposter/${getClassPosterStem(proj)}.png`}
                               alt={`${proj.classNumber} ポスター`}
@@ -579,17 +603,21 @@ export const ClassesView: React.FC<ClassesViewProps> = ({
                   <div className="h-px bg-slate-200 flex-1" />
                 </div>
                 <div className="bg-white border border-slate-200 rounded-xs overflow-hidden divide-y divide-slate-100">
-                  {group.items.map((proj) => {
+                  {group.items.map((proj, rowIndex) => {
                     const posterStem = getClassPosterStem(proj);
                     const isBookmarked = bookmarks.includes(proj.id);
                     const needsTicket = onlineTicketClassIds.includes(proj.id) || Boolean(proj.onlineTicketUrl || proj.onlineTicketNote) || proj.ticketText === 'あり' || proj.congestion?.ticketRequired;
 
                     return (
-                      <div
+                      <motion.div
                         key={proj.id}
                         id={`class-card-${proj.id}`}
+                        initial={{ opacity: 0, y: 4 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ duration: 0.24, delay: Math.min(rowIndex * 0.018, 0.18), ease: [0.16, 1, 0.3, 1] }}
+                        whileTap={{ scale: 0.995 }}
                         onClick={() => onSelectProject(proj.id)}
-                        className="flex items-center gap-2.5 px-2.5 py-2 hover:bg-emerald-50/40 cursor-pointer group"
+                        className="flex items-center gap-2.5 px-2.5 py-2 active:bg-emerald-50/60 hover:bg-emerald-50/40 cursor-pointer group transition-colors"
                       >
                         {posterStem && (
                           <img
@@ -628,6 +656,15 @@ export const ClassesView: React.FC<ClassesViewProps> = ({
                           {renderCongestionBadge(proj.congestion.level, proj.congestion.waitTimeMinutes)}
                         </div>
 
+                        <span className={`md:hidden inline-flex shrink-0 items-center gap-1 rounded-full px-1.5 py-0.5 text-[10px] font-bold tabular-nums ${mobileTone(proj.congestion.level)}`}>
+                          <span className={`h-1.5 w-1.5 rounded-full ${mobileDot(proj.congestion.level)}`} />
+                          {proj.congestion.level === 'closed'
+                            ? t.statusClosed
+                            : proj.congestion.level === 'ticket'
+                              ? (language === 'en' ? 'Ticket' : '整理券')
+                              : `${proj.congestion.waitTimeMinutes}${t.minutes}`}
+                        </span>
+
                         <button
                           onClick={(e) => {
                             e.stopPropagation();
@@ -642,7 +679,7 @@ export const ClassesView: React.FC<ClassesViewProps> = ({
                         </button>
 
                         <ChevronRight className="w-3.5 h-3.5 text-slate-300 shrink-0" />
-                      </div>
+                      </motion.div>
                     );
                   })}
                 </div>

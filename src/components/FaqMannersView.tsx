@@ -15,6 +15,7 @@ import {
   CheckCircle2,
   Trash2
 } from 'lucide-react';
+import { motion, AnimatePresence } from 'motion/react';
 import { useI18n } from '../utils/i18n';
 
 interface FaqItem {
@@ -335,21 +336,32 @@ export const FaqMannersView: React.FC<{ onNavigate: (page: string) => void }> = 
                     </div>
                   </button>
 
-                  {isExpanded && (
-                    <div className="px-4 pb-4 pt-1 border-t border-slate-100 bg-slate-50/60 pl-12 space-y-2">
-                      <div className="flex items-start space-x-2 text-xs sm:text-sm text-slate-700 leading-relaxed">
-                        <span className="w-4 h-4 rounded-full bg-emerald-600 text-white text-[10px] font-black flex items-center justify-center shrink-0 mt-0.5">
-                          A
-                        </span>
-                        <div className="space-y-1">
-                          <p>{language === 'en' ? faq.answerEn : faq.answer}</p>
-                          {language === 'en' && (
-                            <p className="text-xs text-slate-500 pt-1 border-t border-slate-200/50">{faq.answer}</p>
-                          )}
+                  <AnimatePresence initial={false}>
+                    {isExpanded && (
+                      <motion.div
+                        key="answer"
+                        initial={{ height: 0, opacity: 0 }}
+                        animate={{ height: 'auto', opacity: 1 }}
+                        exit={{ height: 0, opacity: 0 }}
+                        transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+                        className="overflow-hidden border-t border-slate-100 bg-slate-50/60"
+                      >
+                        <div className="px-4 pb-4 pt-2.5 pl-12">
+                          <div className="flex items-start space-x-2 text-xs sm:text-sm text-slate-700 leading-relaxed">
+                            <span className="w-4 h-4 rounded-full bg-emerald-600 text-white text-[10px] font-black flex items-center justify-center shrink-0 mt-0.5">
+                              A
+                            </span>
+                            <div className="space-y-1">
+                              <p>{language === 'en' ? faq.answerEn : faq.answer}</p>
+                              {language === 'en' && (
+                                <p className="text-xs text-slate-500 pt-1 border-t border-slate-200/50">{faq.answer}</p>
+                              )}
+                            </div>
+                          </div>
                         </div>
-                      </div>
-                    </div>
-                  )}
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
                 </div>
               );
             })}

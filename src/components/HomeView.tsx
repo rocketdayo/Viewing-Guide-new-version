@@ -16,7 +16,6 @@ import {
   MessageSquare,
   Search,
   Shield,
-  Smartphone,
   Stamp,
   Users,
   WifiOff,
@@ -247,20 +246,6 @@ export const HomeView: React.FC<HomeViewProps> = ({
       onClick: () => openSection('student-portal-section'),
     },
     {
-      id: 'search',
-      label: t.homeSearchShort,
-      icon: Search,
-      tone: 'slate',
-      onClick: () => onOpenSearch?.(),
-    },
-    {
-      id: 'install',
-      label: t.homeInstallShort,
-      icon: Smartphone,
-      tone: 'emerald',
-      onClick: () => onOpenPwaModal?.(),
-    },
-    {
       id: 'admin',
       label: t.navAdmin,
       icon: Shield,
@@ -426,7 +411,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
   return (
     <div className="bg-[#f7f8fa] text-slate-900">
       <section className="home-top">
-        <div className="relative z-10 mx-auto max-w-5xl px-4 pb-16 pt-6 sm:px-6 sm:pb-20 sm:pt-8">
+        <div className="relative z-10 mx-auto max-w-5xl px-4 pb-14 pt-5 sm:px-6 sm:pb-20 sm:pt-8">
           <div className="flex items-start justify-between gap-4">
             <div className="min-w-0">
               <div className="flex items-center gap-2">
@@ -440,7 +425,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
               <p className="mt-2 font-shippori text-sm font-semibold leading-snug text-slate-700 sm:text-base">
                 {appData?.festivalTheme || t.themeLabel}
               </p>
-              <p className="mt-1 max-w-md text-[11.5px] leading-relaxed text-slate-500">
+              <p className="mt-1 hidden max-w-md text-[11.5px] leading-relaxed text-slate-500 sm:block">
                 {t.heroLead}
               </p>
             </div>
@@ -456,7 +441,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
             </div>
           </div>
 
-          <div className="mt-4 flex flex-wrap items-center gap-2">
+          <div className="mt-3 flex flex-wrap items-center gap-1.5 sm:mt-4 sm:gap-2">
             <span className="home-chip">
               <Calendar className="h-3 w-3 text-teal-600" />
               {appData?.dates}
@@ -481,7 +466,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
             id="home-search-trigger"
             type="button"
             onClick={() => onOpenSearch?.()}
-            className="home-search mt-4 max-w-xl"
+            className="home-search mt-3 max-w-xl sm:mt-4"
             aria-label={t.search}
           >
             <Search className="h-4 w-4 shrink-0 text-slate-400" />

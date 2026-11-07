@@ -1,26 +1,26 @@
-import React, { useState } from 'react';
-import { 
-  X, 
-  MapPin, 
-  Clock, 
-  Share2, 
-  Bookmark, 
-  CheckCircle2, 
-  AlertCircle, 
-  Ticket, 
-  Sparkles, 
-  Layers, 
+import React, { useEffect, useRef, useState } from 'react';
+import {
+  X,
+  MapPin,
+  Share2,
+  Bookmark,
+  CheckCircle2,
+  Ticket,
+  Sparkles,
+  Layers,
   Info,
   ExternalLink,
   QrCode,
   Check,
   Users,
   Hourglass,
-  Utensils
+  Utensils,
+  FileText,
+  ArrowRight
 } from 'lucide-react';
-import { motion, AnimatePresence } from 'motion/react';
+import { motion, AnimatePresence, useDragControls, useScroll, useSpring } from 'motion/react';
 import { ClassProject, CongestionLevel } from '../types';
-import { useI18n, translateCategory, translateBuilding, translateGrade } from '../utils/i18n';
+import { useI18n, translateCategory, translateGrade } from '../utils/i18n';
 import { ClassPosterSection } from './ClassPosterSection';
 
 interface ClassDetailModalProps {
@@ -31,6 +31,16 @@ interface ClassDetailModalProps {
   onNavigateToCongestion: () => void;
 }
 
+type DetailTab = 'overview' | 'ticket' | 'poster';
+
+const levelTone: Record<CongestionLevel, { dot: string; text: string; soft: string; border: string }> = {
+  smooth: { dot: 'bg-emerald-500', text: 'text-emerald-800', soft: 'bg-emerald-50', border: 'border-emerald-200' },
+  moderate: { dot: 'bg-amber-500', text: 'text-amber-800', soft: 'bg-amber-50', border: 'border-amber-200' },
+  crowded: { dot: 'bg-rose-500', text: 'text-rose-800', soft: 'bg-rose-50', border: 'border-rose-200' },
+  ticket: { dot: 'bg-purple-500', text: 'text-purple-800', soft: 'bg-purple-50', border: 'border-purple-200' },
+  closed: { dot: 'bg-slate-400', text: 'text-slate-700', soft: 'bg-slate-100', border: 'border-slate-200' },
+};
+
 export const ClassDetailModal: React.FC<ClassDetailModalProps> = ({
   project,
   onClose,
@@ -40,341 +50,462 @@ export const ClassDetailModal: React.FC<ClassDetailModalProps> = ({
 }) => {
   const { language, t } = useI18n();
   const [copied, setCopied] = useState(false);
+  const [activeTab, setActiveTab] = useState<DetailTab>('overview');
+  const contentRef = useRef<HTMLDivElement | null>(null);
+  const dragControls = useDragControls();
+  const { scrollYProgress } = useScroll({ container: contentRef });
+  const progress = useSpring(scrollYProgress, { stiffness: 220, damping: 38, mass: 0.35 });
 
-  const isOnlineTicketClass = project
-    ? ['p-1b', 'p-1d', 'p-2a', 'p-2d', 'p-2e', 'p-2j'].includes(project.id) || 
-      Boolean(project.onlineTicketUrl || project.onlineTicketNote)
-    : false;
+  useEffect(() => {
+    setActiveTab('overview');
+    setCopied(false);
+  }, [project?.id]);
 
-  const handleShare = () => {
-    if (project && navigator.clipboard) {
-      navigator.clipboard.writeText(
-        `【2026 Seikyo Festival】${project.classNumber} "${project.title}"\n${project.catchphrase}\n${t.detailLocation}: ${project.location}`
-      );
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    }
-  };
+  useEffect(() => {
+    if (!project) return;
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleKey);
+    return () => window.removeEventListener('keydown', handleKey);
+  }, [project, onClose]);
 
-  const renderCongestionBadge = (level: CongestionLevel, waitTime: number) => {
+  if (!project) return null;
+
+  const isOnlineTicketClass =
+    ['p-1b', 'p-1d', 'p-2a', 'p-2d', 'p-2e', 'p-2j'].includes(project.id) ||
+    Boolean(project.onlineTicketUrl || project.onlineTicketNote);
+
+  const statusLabel = (level: CongestionLevel) => {
     switch (level) {
       case 'smooth':
-        return (
-          <div className="flex items-center space-x-2 bg-emerald-50 text-emerald-800 border border-emerald-200 px-3.5 py-2 rounded-xs text-xs sm:text-sm font-bold">
-            <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
-            <span>{t.statusSmooth} ({t.waitTime}: {waitTime}{t.minutes})</span>
-          </div>
-        );
+        return t.statusSmooth;
       case 'moderate':
-        return (
-          <div className="flex items-center space-x-2 bg-amber-50 text-amber-800 border border-amber-200 px-3.5 py-2 rounded-xs text-xs sm:text-sm font-bold">
-            <span className="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
-            <span>{t.statusModerate} ({t.waitTime}: {waitTime}{t.minutes})</span>
-          </div>
-        );
+        return t.statusModerate;
       case 'crowded':
-        return (
-          <div className="flex items-center space-x-2 bg-rose-50 text-rose-800 border border-rose-200 px-3.5 py-2 rounded-xs text-xs sm:text-sm font-bold">
-            <span className="w-2.5 h-2.5 rounded-full bg-rose-500 animate-bounce"></span>
-            <span>{t.statusCrowded} ({t.waitTime}: {waitTime}{t.minutes})</span>
-          </div>
-        );
+        return t.statusCrowded;
       case 'ticket':
-        return (
-          <div className="flex items-center space-x-2 bg-purple-50 text-purple-800 border border-purple-200 px-3.5 py-2 rounded-xs text-xs sm:text-sm font-bold">
-            <Ticket className="w-4 h-4 text-purple-600" />
-            <span>{t.detailOnlineTicketNotice}</span>
-          </div>
-        );
-      case 'closed':
-        return (
-          <div className="flex items-center space-x-2 bg-slate-100 text-slate-700 border border-slate-300 px-3.5 py-2 rounded-xs text-xs sm:text-sm font-bold">
-            <AlertCircle className="w-4 h-4 text-slate-500" />
-            <span>{t.statusClosed}</span>
-          </div>
-        );
+        return t.statusTicket;
+      default:
+        return t.statusClosed;
     }
   };
+
+  const tone = levelTone[project.congestion.level] || levelTone.closed;
+  const waitTime = project.congestion.waitTimeMinutes;
+  const tabs: { id: DetailTab; label: string; icon: React.ElementType }[] = [
+    { id: 'overview', label: language === 'en' ? 'Overview' : '概要', icon: Layers },
+    { id: 'ticket', label: language === 'en' ? 'Wait & Tickets' : '混雑・整理券', icon: Ticket },
+    { id: 'poster', label: language === 'en' ? 'Poster' : 'ポスター', icon: FileText },
+  ];
+
+  const handleShare = async () => {
+    const shareText = `【2026 Seikyo Festival】${project.classNumber} "${project.title}"\n${project.catchphrase}\n${t.detailLocation}: ${project.location}`;
+    try {
+      await navigator.clipboard.writeText(shareText);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      setCopied(false);
+    }
+  };
+
+  const notice = project.congestion.detailNote || project.congestion.statusNote;
+
+  const renderOverview = () => (
+    <div className="space-y-4 pb-6">
+      <div className="rounded-xl border border-emerald-100 bg-emerald-50/60 px-3.5 py-3">
+        <div className="flex items-start gap-2">
+          <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-amber-500" />
+          <p className="text-[13px] font-semibold leading-relaxed text-emerald-900">
+            {project.catchphrase}
+          </p>
+        </div>
+      </div>
+
+      {(project.duration || project.capacity || project.menuPrice) && (
+        <div className="grid grid-cols-3 gap-2">
+          {project.duration && (
+            <div className="rounded-xl border border-slate-200 bg-white px-2.5 py-2">
+              <span className="flex items-center gap-1 text-[10px] font-semibold text-slate-500">
+                <Hourglass className="h-3 w-3 text-indigo-500" />
+                {language === 'en' ? 'Length' : '所要時間'}
+              </span>
+              <p className="mt-0.5 text-xs font-bold text-slate-800">{project.duration}</p>
+            </div>
+          )}
+          {project.capacity && (
+            <div className="rounded-xl border border-slate-200 bg-white px-2.5 py-2">
+              <span className="flex items-center gap-1 text-[10px] font-semibold text-slate-500">
+                <Users className="h-3 w-3 text-blue-500" />
+                {language === 'en' ? 'Capacity' : '人数'}
+              </span>
+              <p className="mt-0.5 text-xs font-bold text-slate-800">{project.capacity}</p>
+            </div>
+          )}
+          {project.menuPrice && (
+            <div className="rounded-xl border border-slate-200 bg-white px-2.5 py-2">
+              <span className="flex items-center gap-1 text-[10px] font-semibold text-slate-500">
+                <Utensils className="h-3 w-3 text-amber-500" />
+                {language === 'en' ? 'Price' : '価格'}
+              </span>
+              <p className="mt-0.5 text-xs font-bold text-slate-800">{project.menuPrice}</p>
+            </div>
+          )}
+        </div>
+      )}
+
+      <section className="space-y-1.5">
+        <h3 className="text-[13px] font-bold text-slate-900">
+          {language === 'en' ? 'About this project' : '企画について'}
+        </h3>
+        <p className="whitespace-pre-line rounded-xl border border-slate-200 bg-white p-4 text-[13px] leading-7 text-slate-700">
+          {project.fullDetails || project.description}
+        </p>
+      </section>
+
+      {project.highlights && project.highlights.length > 0 && (
+        <section className="space-y-1.5">
+          <h3 className="text-[13px] font-bold text-slate-900">
+            {language === 'en' ? 'Highlights' : '見どころ'}
+          </h3>
+          <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+            {project.highlights.map((item, idx) => (
+              <motion.div
+                key={idx}
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.22, delay: Math.min(idx * 0.04, 0.24) }}
+                className="flex items-start gap-2 rounded-lg bg-slate-50 px-3 py-2 text-xs leading-relaxed text-slate-700"
+              >
+                <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-500" />
+                <span>{item}</span>
+              </motion.div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {project.rules && project.rules.length > 0 && (
+        <section className="rounded-xl border border-slate-200 bg-slate-50 p-3.5">
+          <h3 className="mb-1.5 text-xs font-bold text-slate-800">{t.detailRules}</h3>
+          <ul className="space-y-1 text-[11.5px] leading-relaxed text-slate-600">
+            {project.rules.map((rule, idx) => (
+              <li key={idx} className="flex gap-1.5">
+                <span className="text-slate-400">・</span>
+                <span>{rule}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {notice && (
+        <div className="rounded-xl border border-amber-200 bg-amber-50/80 p-3.5">
+          <span className="flex items-center gap-1 text-[11px] font-bold text-amber-800">
+            <Info className="h-3.5 w-3.5" />
+            {language === 'en' ? 'Notice from the class' : 'クラスからのお知らせ'}
+          </span>
+          <p className="mt-1 text-xs leading-relaxed text-amber-900">{notice}</p>
+        </div>
+      )}
+    </div>
+  );
+
+  const renderTicket = () => (
+    <div className="space-y-3 pb-6">
+      <div className={`rounded-xl border p-4 ${tone.soft} ${tone.border}`}>
+        <div className="flex items-center justify-between gap-3">
+          <div>
+            <span className={`flex items-center gap-1.5 text-[11px] font-bold ${tone.text}`}>
+              <span className={`h-2 w-2 rounded-full ${tone.dot}`} />
+              {statusLabel(project.congestion.level)}
+            </span>
+            <p className="mt-1 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+              {t.waitTime}
+            </p>
+          </div>
+          <div className="text-right">
+            <span className={`text-3xl font-black tabular-nums leading-none ${tone.text}`}>
+              {waitTime}
+            </span>
+            <span className={`ml-1 text-xs font-bold ${tone.text}`}>{t.minutes}</span>
+          </div>
+        </div>
+        {project.congestion.ticketDistributionTime && (
+          <p className="mt-2.5 border-t border-white/60 pt-2 text-[11px] font-semibold text-slate-600">
+            {language === 'en' ? 'Ticket distribution' : '整理券配布'}: {project.congestion.ticketDistributionTime}
+          </p>
+        )}
+      </div>
+
+      {notice && (
+        <div className="rounded-xl border border-slate-200 bg-white p-3.5">
+          <span className="flex items-center gap-1 text-[11px] font-bold text-slate-700">
+            <Info className="h-3.5 w-3.5 text-amber-500" />
+            {language === 'en' ? 'Latest update' : '最新の状況' }
+          </span>
+          <p className="mt-1 text-xs leading-relaxed text-slate-600">{notice}</p>
+        </div>
+      )}
+
+      {isOnlineTicketClass && (
+        <div className="space-y-3 rounded-xl border border-purple-200 bg-purple-50/70 p-4">
+          <div className="flex items-center gap-1.5">
+            <span className="flex items-center gap-1 rounded-md bg-purple-600 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">
+              <QrCode className="h-3 w-3" />
+              QR TICKET
+            </span>
+            <span className="text-[11px] font-bold text-purple-800">
+              {language === 'en' ? 'Numbered ticket' : '整理券が必要です'}
+            </span>
+          </div>
+          <p className="text-[13px] font-bold leading-relaxed text-purple-950">
+            {language === 'en'
+              ? 'Scan the QR code posted near the classroom to get your ticket.'
+              : '教室の近くに掲示されたQRコードを読み取って整理券を取得してください。'}
+          </p>
+          <p className="text-[11.5px] leading-relaxed text-purple-900">
+            {project.onlineTicketNote ||
+              (language === 'en'
+                ? 'A QR code is posted near this classroom. Scan it with your smartphone camera to obtain your numbered ticket.'
+                : '各教室の近くにQRコードを掲示しています。スマートフォンのカメラで読み取り、整理券を取得してください。')}
+          </p>
+          <div className="flex items-start gap-2 rounded-lg border border-purple-200 bg-white p-2.5">
+            <QrCode className="mt-0.5 h-4 w-4 shrink-0 text-purple-700" />
+            <p className="text-[11px] leading-relaxed text-purple-800">
+              {language === 'en'
+                ? '1. Go to the classroom  2. Scan the posted QR code  3. Come back at your assigned time'
+                : '1. 教室へ向かう  2. 掲示のQRコードを読み取る  3. 指定された時間に戻る'}
+            </p>
+          </div>
+          {project.onlineTicketUrl && (
+            <a
+              href={project.onlineTicketUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center justify-center gap-1.5 rounded-lg bg-purple-600 px-3 py-2.5 text-xs font-bold text-white transition-colors hover:bg-purple-700"
+            >
+              <Ticket className="h-3.5 w-3.5" />
+              <span>{t.detailGetOnlineTicket}</span>
+              <ExternalLink className="h-3 w-3" />
+            </a>
+          )}
+        </div>
+      )}
+
+      {project.ticketText && (
+        <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-white px-3.5 py-3">
+          <span className="flex items-center gap-1.5 text-xs font-semibold text-slate-600">
+            <Ticket className="h-3.5 w-3.5 text-purple-500" />
+            {language === 'en' ? 'Ticket' : '整理券'}
+          </span>
+          <span className="text-xs font-bold text-slate-800">{project.ticketText}</span>
+        </div>
+      )}
+
+      <motion.button
+        whileTap={{ scale: 0.98 }}
+        onClick={() => {
+          onClose();
+          onNavigateToCongestion();
+        }}
+        className="flex w-full items-center justify-between rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-3 text-left"
+      >
+        <span className="flex items-center gap-2 text-xs font-bold text-emerald-900">
+          <span className="relative flex h-2 w-2">
+            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
+            <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-600" />
+          </span>
+          {t.liveCongestionMonitor}
+        </span>
+        <ArrowRight className="h-4 w-4 text-emerald-700" />
+      </motion.button>
+    </div>
+  );
 
   return (
     <AnimatePresence>
-      {project && (
+      <motion.div
+        key="class-detail-layer"
+        id="class-detail-backdrop"
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        exit={{ opacity: 0 }}
+        transition={{ duration: 0.2 }}
+        className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/60 backdrop-blur-sm sm:items-center sm:p-6"
+        onClick={onClose}
+      >
         <motion.div
-          id="class-detail-backdrop"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          className="fixed inset-0 z-50 bg-slate-900/65 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto"
-          onClick={onClose}
+          id="class-detail-modal"
+          initial={{ opacity: 0, y: 40, scale: 0.99 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          exit={{ opacity: 0, y: 60 }}
+          transition={{ type: 'spring', stiffness: 320, damping: 32, mass: 0.7 }}
+          drag="y"
+          dragListener={false}
+          dragControls={dragControls}
+          dragConstraints={{ top: 0, bottom: 0 }}
+          dragElastic={{ top: 0, bottom: 0.28 }}
+          onDragEnd={(_, info) => {
+            if (info.offset.y > 110 || info.velocity.y > 620) onClose();
+          }}
+          onClick={(e) => e.stopPropagation()}
+          className="flex h-[92dvh] w-full max-w-2xl flex-col overflow-hidden rounded-t-3xl border border-slate-200 bg-white shadow-2xl sm:h-auto sm:max-h-[88vh] sm:rounded-2xl"
         >
-          <motion.div
-            id="class-detail-modal"
-            initial={{ opacity: 0, scale: 0.95, y: 15 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.95, y: 15 }}
-            transition={{ duration: 0.2, ease: 'easeOut' }}
-            onClick={(e) => e.stopPropagation()}
-            className="bg-white rounded-xs shadow-2xl max-w-2xl w-full max-h-[92vh] flex flex-col overflow-hidden border border-slate-200"
+          <div
+            onPointerDown={(e) => dragControls.start(e)}
+            className="shrink-0 touch-none select-none border-b border-slate-200/80 bg-white"
           >
-            <div className="relative bg-white border-b border-slate-200 text-slate-900 p-5 sm:p-6">
-              <div className="flex items-start justify-between">
-                <div className="space-y-2 max-w-[85%]">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="bg-emerald-100 text-emerald-950 border border-emerald-200 font-black px-2.5 py-0.5 rounded-lg text-xs sm:text-sm tracking-wide shadow-xs">
-                      {project.classNumber}
-                    </span>
-                    <span className="bg-slate-100 text-slate-700 border border-slate-200 text-xs px-2.5 py-0.5 rounded-md font-medium">
-                      {translateGrade(project.grade, language)}
-                    </span>
-                    <span className="bg-sky-50 text-sky-800 border border-sky-200 text-xs px-2.5 py-0.5 rounded-md font-medium">
-                      {translateCategory(project.category, language)}
-                    </span>
-                    {isOnlineTicketClass && (
-                      <span className="bg-purple-100 text-purple-900 border border-purple-200 text-xs px-2.5 py-0.5 rounded-md font-bold flex items-center gap-1 shadow-xs">
-                        <QrCode className="w-3.5 h-3.5 text-purple-600" />
-                        {language === 'en' ? 'QR Ticket Required' : '整理券制（QR）'}
-                      </span>
-                    )}
-                  </div>
-                  <h2 className="text-xl sm:text-2xl font-black tracking-tight text-slate-900 mt-1">
-                    {project.title}
-                  </h2>
+            <div className="flex justify-center pt-2.5 pb-1 sm:hidden">
+              <span className="h-1 w-10 rounded-full bg-slate-300" />
+            </div>
+
+            <div className="flex items-start justify-between gap-2 px-4 pt-1 pb-2">
+              <div className="min-w-0">
+                <div className="flex items-center gap-1.5">
+                  <span className="rounded-md bg-emerald-100 px-1.5 py-0.5 text-[11px] font-black tracking-wide text-emerald-950">
+                    {project.classNumber}
+                  </span>
+                  <span className="text-[10px] font-semibold text-slate-500">
+                    {translateGrade(project.grade, language)}
+                  </span>
+                  <span className="text-[10px] text-slate-300">|</span>
+                  <span className="truncate text-[10px] font-semibold text-slate-500">
+                    {project.rawCategory || translateCategory(project.category, language)}
+                  </span>
                 </div>
+                <h2 className="mt-1 truncate text-lg font-black leading-tight tracking-tight text-slate-900">
+                  {project.title}
+                </h2>
+              </div>
+              <div className="flex shrink-0 items-center gap-1" onPointerDown={(e) => e.stopPropagation()}>
+                <button
+                  onClick={() => onToggleBookmark(project.id)}
+                  aria-label={isBookmarked ? t.detailBookmarkRemove : t.detailBookmarkAdd}
+                  className={`flex h-9 w-9 items-center justify-center rounded-full border transition-colors ${
+                    isBookmarked
+                      ? 'border-amber-300 bg-amber-50 text-amber-600'
+                      : 'border-slate-200 bg-white text-slate-400 hover:text-slate-700'
+                  }`}
+                >
+                  <Bookmark className={`h-4 w-4 ${isBookmarked ? 'fill-amber-500 text-amber-500' : ''}`} />
+                </button>
                 <button
                   id="close-class-detail-btn"
                   onClick={onClose}
-                  className="p-2 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 border border-slate-200 transition-colors cursor-pointer"
                   aria-label={t.close}
+                  className="flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-500 transition-colors hover:bg-slate-100"
                 >
-                  <X className="w-5 h-5" />
+                  <X className="h-4 w-4" />
                 </button>
               </div>
-
-              <p className="text-emerald-800 text-xs sm:text-sm mt-2.5 font-medium flex items-center gap-1.5 bg-emerald-50/80 px-3 py-1.5 rounded-xs border border-emerald-100">
-                <Sparkles className="w-4 h-4 text-amber-500 shrink-0" />
-                <span>{project.catchphrase}</span>
-              </p>
             </div>
 
-            <div className="p-5 sm:p-6 overflow-y-auto space-y-5 text-slate-800">
-              <ClassPosterSection project={project} />
-
-              {isOnlineTicketClass && (
-                <div className="p-4 rounded-xs bg-purple-50 text-purple-950 border border-purple-200 shadow-xs space-y-3">
-                  <div className="space-y-1.5">
-                    <div className="flex items-center space-x-1.5">
-                      <span className="bg-purple-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-md uppercase tracking-wider flex items-center gap-1">
-                        <QrCode className="w-3 h-3" /> QR TICKET
-                      </span>
-                      <span className="text-xs font-bold text-purple-800">
-                        {language === 'en' ? 'Numbered Ticket Information' : '整理券の取得方法'}
-                      </span>
-                    </div>
-                    <h4 className="text-sm sm:text-base font-bold text-purple-950 flex items-center gap-1.5">
-                      {language === 'en' ? 'Scan the QR code near the classroom to get a ticket' : '各クラスの近くにあるQRコードをスキャンして整理券を取得できます'}
-                    </h4>
-                    <p className="text-xs sm:text-sm text-purple-900 leading-relaxed">
-                      {project.onlineTicketNote || (language === 'en'
-                        ? 'A QR code is posted near this classroom. Please scan the QR code with your smartphone camera to obtain your numbered ticket.'
-                        : '整理券対象企画です。各クラス（教室）の近くに掲示されているQRコードをスマートフォンのカメラでスキャンして整理券を取得してください。')}
-                    </p>
-                  </div>
-
-                  <div className="p-3 rounded-xs bg-white/95 border border-purple-200 flex items-start gap-2.5 text-xs text-purple-950 shadow-2xs">
-                    <div className="w-7 h-7 rounded-md bg-purple-100 border border-purple-200 flex items-center justify-center shrink-0 mt-0.5">
-                      <QrCode className="w-4 h-4 text-purple-700" />
-                    </div>
-                    <div className="space-y-1">
-                      <p className="font-bold text-purple-950">
-                        {language === 'en' ? 'How to obtain your ticket:' : '整理券の受け取り手順:'}
-                      </p>
-                      <p className="text-[11px] sm:text-xs text-purple-800 leading-relaxed">
-                        {language === 'en'
-                          ? '① Go to the classroom on site ➔ ② Scan the posted QR code with your phone camera ➔ ③ Receive your ticket and visit at your designated time.'
-                          : '① 教室入口付近へ行く ➔ ② 掲示されているQRコードをスマホのカメラでスキャン ➔ ③ 整理券を取得し、指定の時間にお越しください。'}
-                      </p>
-                    </div>
-                  </div>
-
-                  {project.onlineTicketUrl && (
-                    <div className="pt-2 border-t border-purple-200/80 flex items-center justify-between gap-2">
-                      <span className="text-[11px] text-purple-700 font-medium">
-                        {language === 'en' ? 'Online Ticket Page:' : '整理券受付リンク:'}
-                      </span>
-                      <a
-                        href={project.onlineTicketUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-xs bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold shadow-xs transition-all cursor-pointer"
-                      >
-                        <Ticket className="w-3.5 h-3.5" />
-                        <span>{t.detailGetOnlineTicket}</span>
-                        <ExternalLink className="w-3 h-3 ml-0.5" />
-                      </a>
-                    </div>
-                  )}
-                </div>
-              )}
-
-              <div className="p-4 rounded-xs bg-slate-50 border border-slate-200 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-                <div>
-                  <span className="text-xs font-semibold text-slate-500 block mb-1 flex items-center gap-1">
-                    <Clock className="w-3.5 h-3.5 text-emerald-600" />
-                    {language === 'en' ? 'Current Wait Time & Status' : '現在の待ち時間・混雑状況'}
+            <div className="flex items-center gap-2 px-4 pb-2.5">
+              <span className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-bold ${tone.soft} ${tone.text} ${tone.border}`}>
+                <span className={`h-1.5 w-1.5 rounded-full ${tone.dot}`} />
+                {statusLabel(project.congestion.level)}
+                {project.congestion.level !== 'closed' && (
+                  <span className="tabular-nums">
+                    {waitTime}
+                    {t.minutes}
                   </span>
-                  {renderCongestionBadge(project.congestion.level, project.congestion.waitTimeMinutes)}
-                </div>
+                )}
+              </span>
+              <span className="flex min-w-0 items-center gap-1 text-[11px] font-semibold text-slate-500">
+                <MapPin className="h-3 w-3 shrink-0 text-rose-500" />
+                <span className="truncate">{project.location}</span>
+              </span>
+            </div>
+          </div>
+
+          <div className="flex shrink-0 items-center gap-1 border-b border-slate-200/80 bg-white/95 px-2 backdrop-blur">
+            {tabs.map((tab) => {
+              const Icon = tab.icon;
+              const isActive = activeTab === tab.id;
+              return (
                 <button
+                  key={tab.id}
                   onClick={() => {
-                    onClose();
-                    onNavigateToCongestion();
+                    setActiveTab(tab.id);
+                    contentRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
                   }}
-                  className="text-xs font-bold text-emerald-700 hover:text-emerald-900 bg-emerald-50 hover:bg-emerald-100 px-3.5 py-2 rounded-xs border border-emerald-200 transition-colors shrink-0 cursor-pointer"
-                >
-                  {t.liveCongestionMonitor} →
-                </button>
-              </div>
-
-              {(project.congestion.detailNote || project.congestion.statusNote) && (
-                <div className="p-3.5 rounded-xs bg-amber-50/80 border border-amber-200 text-xs text-amber-900 space-y-1">
-                  <span className="font-bold flex items-center gap-1 text-amber-800">
-                    <Info className="w-3.5 h-3.5" /> {language === 'en' ? 'Latest Notice from Class' : 'クラスからの最新連絡'}
-                  </span>
-                  <p className="leading-relaxed">
-                    {project.congestion.detailNote || project.congestion.statusNote}
-                  </p>
-                </div>
-              )}
-
-              <div className="flex items-center space-x-2 text-xs sm:text-sm text-slate-600 bg-slate-50 px-3.5 py-2.5 rounded-xs border border-slate-200/80">
-                <MapPin className="w-4 h-4 text-rose-500 shrink-0" />
-                <span className="font-bold text-slate-800">{translateBuilding(project.building, language)}</span>
-                <span>・</span>
-                <span>{project.floor}</span>
-                <span>（{project.location}）</span>
-              </div>
-
-              {(project.duration || project.capacity || project.ticketText || project.menuPrice) && (
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                  {project.duration && (
-                    <div className="p-3 rounded-xs bg-slate-50 border border-slate-200 space-y-1">
-                      <span className="text-[11px] text-slate-500 flex items-center gap-1 font-medium">
-                        <Hourglass className="w-3.5 h-3.5 text-indigo-500" />
-                        {language === 'en' ? 'Duration' : '体験時間'}
-                      </span>
-                      <p className="text-xs font-bold text-slate-800">{project.duration}</p>
-                    </div>
-                  )}
-                  {project.capacity && (
-                    <div className="p-3 rounded-xs bg-slate-50 border border-slate-200 space-y-1">
-                      <span className="text-[11px] text-slate-500 flex items-center gap-1 font-medium">
-                        <Users className="w-3.5 h-3.5 text-blue-500" />
-                        {language === 'en' ? 'Capacity' : '参加可能人数'}
-                      </span>
-                      <p className="text-xs font-bold text-slate-800">{project.capacity}</p>
-                    </div>
-                  )}
-                  {project.ticketText && (
-                    <div className="p-3 rounded-xs bg-slate-50 border border-slate-200 space-y-1">
-                      <span className="text-[11px] text-slate-500 flex items-center gap-1 font-medium">
-                        <Ticket className="w-3.5 h-3.5 text-purple-500" />
-                        {language === 'en' ? 'Ticket' : '整理券'}
-                      </span>
-                      <p className="text-xs font-bold text-slate-800">{project.ticketText}</p>
-                    </div>
-                  )}
-                  {project.menuPrice && (
-                    <div className="p-3 rounded-xs bg-slate-50 border border-slate-200 space-y-1">
-                      <span className="text-[11px] text-slate-500 flex items-center gap-1 font-medium">
-                        <Utensils className="w-3.5 h-3.5 text-amber-500" />
-                        {language === 'en' ? 'Price / Menu' : '価格・メニュー'}
-                      </span>
-                      <p className="text-xs font-bold text-slate-800">{project.menuPrice}</p>
-                    </div>
-                  )}
-                </div>
-              )}
-
-              <div className="space-y-2">
-                <h3 className="text-sm font-bold text-slate-900 flex items-center gap-1.5">
-                  <Layers className="w-4 h-4 text-emerald-600" />
-                  {language === 'en' ? 'Project Overview' : '企画概要・アピールポイント'}
-                </h3>
-                <p className="text-xs sm:text-sm text-slate-600 leading-relaxed bg-white p-4 rounded-xs border border-slate-200 shadow-2xs whitespace-pre-line">
-                  {project.fullDetails || project.description}
-                </p>
-              </div>
-
-              {project.highlights && project.highlights.length > 0 && (
-                <div className="space-y-2">
-                  <h3 className="text-sm font-bold text-slate-900 flex items-center gap-1.5">
-                    <Sparkles className="w-4 h-4 text-amber-500" />
-                    {language === 'en' ? 'Highlights & Features' : '見どころ・特徴'}
-                  </h3>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                    {project.highlights.map((item, idx) => (
-                      <div
-                        key={idx}
-                        className="p-3 rounded-xs bg-slate-50 border border-slate-200 text-xs text-slate-700 flex items-start space-x-2"
-                      >
-                        <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
-                        <span>{item}</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {project.rules && project.rules.length > 0 && (
-                <div className="p-4 rounded-xs bg-slate-50 border border-slate-200 space-y-1.5 text-xs text-slate-600">
-                  <span className="font-bold text-slate-700 block mb-1">{t.detailRules}</span>
-                  <ul className="list-disc list-inside space-y-1 text-slate-600">
-                    {project.rules.map((rule, idx) => (
-                      <li key={idx}>{rule}</li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-            </div>
-
-            <div className="p-4 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-2">
-              <div className="flex items-center space-x-2">
-                <motion.button
-                  whileHover={{ scale: 1.05 }}
-                  whileTap={{ scale: 0.95 }}
-                  onClick={() => onToggleBookmark(project.id)}
-                  className={`flex items-center space-x-1.5 px-3.5 py-2 rounded-xs text-xs font-bold transition-colors cursor-pointer border ${
-                    isBookmarked
-                      ? 'bg-amber-50 border-amber-300 text-amber-800 shadow-2xs'
-                      : 'bg-white border-slate-200 text-slate-600 hover:text-amber-700 hover:border-amber-200'
+                  className={`relative flex flex-1 items-center justify-center gap-1.5 px-2 py-2.5 text-[11.5px] font-bold transition-colors ${
+                    isActive ? 'text-emerald-900' : 'text-slate-500 hover:text-slate-800'
                   }`}
                 >
-                  <Bookmark className={`w-4 h-4 ${isBookmarked ? 'fill-amber-500 text-amber-500' : ''}`} />
-                  <span>{isBookmarked ? t.detailBookmarkRemove : t.detailBookmarkAdd}</span>
-                </motion.button>
-              </div>
-
-              <div className="flex items-center space-x-2">
-                <button
-                  onClick={handleShare}
-                  className="flex items-center space-x-1 px-3 py-2 rounded-xs bg-white border border-slate-200 text-xs font-medium text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
-                  title={t.detailShare}
-                >
-                  {copied ? <Check className="w-4 h-4 text-emerald-600" /> : <Share2 className="w-4 h-4" />}
-                  <span>{copied ? t.detailCopied : t.detailShare}</span>
+                  <Icon className="h-3.5 w-3.5" />
+                  <span>{tab.label}</span>
+                  {isActive && (
+                    <motion.span
+                      layoutId="detail-tab-underline"
+                      className="absolute inset-x-2 -bottom-px h-0.5 rounded-full bg-emerald-700"
+                      transition={{ type: 'spring', stiffness: 380, damping: 32 }}
+                    />
+                  )}
                 </button>
+              );
+            })}
+          </div>
 
-                <button
-                  onClick={onClose}
-                  className="px-4 py-2 rounded-xs bg-emerald-900 hover:bg-emerald-950 text-white text-xs font-bold transition-colors cursor-pointer"
+          <div className="relative flex-1 overflow-hidden">
+            <motion.div
+              style={{ scaleX: progress }}
+              className="absolute inset-x-0 top-0 z-10 h-0.5 origin-left bg-emerald-600/70"
+            />
+            <div ref={contentRef} className="h-full overflow-y-auto overscroll-contain px-4 pt-3">
+              <AnimatePresence mode="wait" initial={false}>
+                <motion.div
+                  key={activeTab}
+                  initial={{ opacity: 0, x: 12 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={{ opacity: 0, x: -12 }}
+                  transition={{ duration: 0.18, ease: 'easeOut' }}
                 >
-                  {t.close}
-                </button>
-              </div>
+                  {activeTab === 'overview' && renderOverview()}
+                  {activeTab === 'ticket' && renderTicket()}
+                  {activeTab === 'poster' && (
+                    <div className="pb-6">
+                      <ClassPosterSection project={project} />
+                    </div>
+                  )}
+                </motion.div>
+              </AnimatePresence>
             </div>
-          </motion.div>
+          </div>
+
+          <div className="flex shrink-0 items-center gap-2 border-t border-slate-200 bg-white px-4 py-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))]">
+            <motion.button
+              whileTap={{ scale: 0.97 }}
+              onClick={() => onToggleBookmark(project.id)}
+              className={`flex flex-1 items-center justify-center gap-1.5 rounded-xl px-3 py-2.5 text-xs font-bold transition-colors ${
+                isBookmarked
+                  ? 'bg-amber-50 text-amber-800 ring-1 ring-amber-300'
+                  : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+              }`}
+            >
+              <Bookmark className={`h-4 w-4 ${isBookmarked ? 'fill-amber-500 text-amber-500' : ''}`} />
+              <span>{isBookmarked ? t.detailBookmarkRemove : t.detailBookmarkAdd}</span>
+            </motion.button>
+            <motion.button
+              whileTap={{ scale: 0.97 }}
+              onClick={handleShare}
+              className="flex items-center justify-center gap-1.5 rounded-xl bg-slate-100 px-3 py-2.5 text-xs font-bold text-slate-700 transition-colors hover:bg-slate-200"
+            >
+              {copied ? <Check className="h-4 w-4 text-emerald-600" /> : <Share2 className="h-4 w-4" />}
+              <span className="hidden sm:inline">{copied ? t.detailCopied : t.detailShare}</span>
+            </motion.button>
+            <motion.button
+              whileTap={{ scale: 0.97 }}
+              onClick={onClose}
+              className="flex items-center justify-center rounded-xl bg-emerald-900 px-4 py-2.5 text-xs font-bold text-white transition-colors hover:bg-emerald-950"
+            >
+              {t.close}
+            </motion.button>
+          </div>
         </motion.div>
-      )}
+      </motion.div>
     </AnimatePresence>
   );
 };
