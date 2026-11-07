@@ -1,0 +1,73 @@
+import { jsonResponse, readJsonBody } from '../_shared';
+import {
+  StudentEnv,
+  buildStudentCookie,
+  createStudentSession,
+  isSecureRequest,
+  studentSecret,
+  studentSheetUrl,
+  verifyGoogleCredential,
+} from './_auth';
+
+export const onRequestPost: PagesFunction<StudentEnv> = async ({ request, env }) => {
+  const clientId = (env.GOOGLE_CLIENT_ID || '').trim();
+  const secret = studentSecret(env);
+  if (!clientId || !secret) {
+    return jsonResponse(
+      {
+        success: false,
+        error: 'Student login is not configured. Set GOOGLE_CLIENT_ID and STUDENT_SESSION_SECRET.',
+      },
+      503,
+      { 'cache-control': 'no-store' }
+    );
+  }
+
+  let credential = '';
+  try {
+    const payload = (await readJsonBody(request, 16 * 1024)) as { credential?: string };
+    credential = typeof payload?.credential === 'string' ? payload.credential : '';
+  } catch {
+    return jsonResponse({ success: false, error: 'Invalid request body' }, 400, {
+      'cache-control': 'no-store',
+    });
+  }
+
+  if (!credential) {
+    return jsonResponse({ success: false, error: 'Missing credential' }, 400, {
+      'cache-control': 'no-store',
+    });
+  }
+
+  let account: { email: string } | null = null;
+  try {
+    account = await verifyGoogleCredential(credential, clientId, env);
+  } catch {
+    return jsonResponse({ success: false, error: 'Could not verify Google account' }, 502, {
+      'cache-control': 'no-store',
+    });
+  }
+
+  if (!account) {
+    return jsonResponse(
+      { success: false, error: 'This account is not allowed. Sign in with your school Google account.' },
+      403,
+      { 'cache-control': 'no-store' }
+    );
+  }
+
+  const token = await createStudentSession(secret, account.email);
+  return jsonResponse(
+    {
+      success: true,
+      authenticated: true,
+      email: account.email,
+      sheetUrl: studentSheetUrl(env),
+    },
+    200,
+    {
+      'cache-control': 'no-store',
+      'set-cookie': buildStudentCookie(token, 60 * 60 * 12, isSecureRequest(request)),
+    }
+  );
+};

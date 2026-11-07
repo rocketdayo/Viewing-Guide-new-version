@@ -2,6 +2,10 @@ export interface Env {
   DB: D1Database;
   ADMIN_PASSWORD?: string;
   ADMIN_TOKEN_SECRET?: string;
+  GOOGLE_CLIENT_ID?: string;
+  STUDENT_ALLOWED_DOMAINS?: string;
+  STUDENT_SESSION_SECRET?: string;
+  STUDENT_SHEET_URL?: string;
 }
 
 export const JSON_HEADERS: Record<string, string> = {

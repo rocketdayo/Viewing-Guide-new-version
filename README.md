@@ -181,6 +181,39 @@ uploadContent({ projects: projects, schedules: schedules });
 
 `gas/congestionCode.gs` は上記の呼び出しを組み込んだ `Code.gs` の完成版です。既存の `Code.gs` を置き換えても使えます（`syncCongestionToCloud()` の戻り値を待たずに返していた場合は、このファイルの形に合わせてください）。サイトは `/api/congestion` を優先して読み、空のときだけ GAS / CSV へフォールバックします。
 
+### 生徒専用ページ（@stu.seikyo.ed.jp 限定）
+
+生徒専用セクションは Google ログインで保護しています。ログイン後、サーバーが Google の ID トークン署名・`aud`・`iss`・有効期限・`email_verified`・メールドメインを検証し、`HttpOnly` Cookie（12時間）でセッションを保持します。スプレッドシートの URL もログイン後にだけ返します。
+
+**Google Cloud Console**
+
+1. 「APIとサービス」→「認証情報」→「OAuth クライアント ID を作成」→「ウェブ アプリケーション」
+2. 承認済みの JavaScript 生成元に以下を追加（リダイレクト URI は不要）
+   - `https://viewing-guide-new-version.pages.dev`
+   - `http://localhost:3000`（ローカル確認用）
+3. 発行されたクライアント ID を控える
+
+**Cloudflare Pages の環境変数**（Production / Preview それぞれ）
+
+| 変数 | 必須 | 内容 |
+| --- | --- | --- |
+| `GOOGLE_CLIENT_ID` | 必須 | 上で発行したクライアント ID。未設定だとページは「準備中」表示になります |
+| `STUDENT_SESSION_SECRET` | 必須 | セッション署名用のランダム文字列（例: `openssl rand -hex 32`） |
+| `STUDENT_ALLOWED_DOMAINS` | 任意 | カンマ区切り。既定は `stu.seikyo.ed.jp`（教職員も許可するなら `stu.seikyo.ed.jp,seikyo.ed.jp`） |
+| `STUDENT_SHEET_URL` | 任意 | 生徒専用スプレッドシートの URL（未設定なら既定のシート） |
+
+**CSP**
+
+Google Identity Services のため、`script-src` / `connect-src` に `https://accounts.google.com`、`frame-src` に `https://accounts.google.com` を許可してください（`server.ts` は設定済み）。Cloudflare 側で CSP ヘッダーを設定している場合は同じ値を追加します。
+
+**ローカル確認**
+
+```bash
+GOOGLE_CLIENT_ID=xxxxx.apps.googleusercontent.com STUDENT_SESSION_SECRET=devsecret STUDENT_DEV_AUTO_LOGIN=true npm run dev
+```
+
+`STUDENT_DEV_AUTO_LOGIN=true` は開発サーバー専用で、ログイン済み表示の確認に使います（Pages Functions には影響しません）。
+
 ### データの更新
 
 - 管理画面の「JSONを読み込んで保存」から、`AppDataState` 形式の JSON を一括で保存できます。

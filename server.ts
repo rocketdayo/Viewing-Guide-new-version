@@ -3,6 +3,18 @@ import path from "path";
 import fs from "fs";
 import { execSync } from "child_process";
 import { createServer as createViteServer } from "vite";
+import {
+  StudentEnv,
+  STUDENT_COOKIE,
+  allowedDomains,
+  buildStudentCookie,
+  createStudentSession,
+  readCookieValue,
+  readStudentSession,
+  studentSecret,
+  studentSheetUrl,
+  verifyGoogleCredential,
+} from "./functions/api/student/_auth";
 
 const app = express();
 const PORT = 3000;
@@ -14,7 +26,7 @@ app.use((req, res, next) => {
   res.setHeader("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
   res.setHeader(
     "Content-Security-Policy",
-    "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://docs.google.com https://script.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' https://docs.google.com https://script.google.com https://*.google.com;"
+    "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://docs.google.com https://script.google.com https://accounts.google.com https://*.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; frame-src https://accounts.google.com; connect-src 'self' https://docs.google.com https://script.google.com https://accounts.google.com https://*.google.com;"
   );
   next();
 });
@@ -29,6 +41,74 @@ app.post("/api/admin/login", (req, res) => {
     return res.json({ success: true, token: "authenticated" });
   }
   return res.status(401).json({ success: false, error: "Invalid credentials" });
+});
+
+const studentEnv = (): StudentEnv => ({
+  GOOGLE_CLIENT_ID: process.env.GOOGLE_CLIENT_ID,
+  STUDENT_ALLOWED_DOMAINS: process.env.STUDENT_ALLOWED_DOMAINS,
+  STUDENT_SESSION_SECRET: process.env.STUDENT_SESSION_SECRET,
+  STUDENT_SHEET_URL: process.env.STUDENT_SHEET_URL,
+  ADMIN_TOKEN_SECRET: process.env.ADMIN_TOKEN_SECRET,
+  ADMIN_PASSWORD: process.env.ADMIN_PASSWORD,
+});
+
+app.get('/api/student/config', (_req, res) => {
+  const env = studentEnv();
+  const clientId = (env.GOOGLE_CLIENT_ID || '').trim();
+  res.setHeader('Cache-Control', 'no-store');
+  res.json({ success: true, enabled: Boolean(clientId), clientId: clientId || null, domains: allowedDomains(env) });
+});
+
+app.get('/api/student/session', async (req, res) => {
+  const env = studentEnv();
+  if (process.env.STUDENT_DEV_AUTO_LOGIN === 'true') {
+    res.setHeader('Cache-Control', 'no-store');
+    return res.json({
+      success: true,
+      authenticated: true,
+      email: 'dev-student@stu.seikyo.ed.jp',
+      sheetUrl: studentSheetUrl(env),
+    });
+  }
+  const secret = studentSecret(env);
+  const token = readCookieValue(req.headers.cookie || '', STUDENT_COOKIE);
+  const session = secret && token ? await readStudentSession(secret, token) : null;
+  res.setHeader('Cache-Control', 'no-store');
+  if (!session) {
+    return res.json({ success: true, authenticated: false });
+  }
+  return res.json({ success: true, authenticated: true, email: session.email, sheetUrl: studentSheetUrl(env) });
+});
+
+app.post('/api/student/login', async (req, res) => {
+  const env = studentEnv();
+  const clientId = (env.GOOGLE_CLIENT_ID || '').trim();
+  const secret = studentSecret(env);
+  res.setHeader('Cache-Control', 'no-store');
+  if (!clientId || !secret) {
+    return res.status(503).json({ success: false, error: 'Student login is not configured' });
+  }
+  const credential = typeof req.body?.credential === 'string' ? req.body.credential : '';
+  if (!credential) {
+    return res.status(400).json({ success: false, error: 'Missing credential' });
+  }
+  try {
+    const account = await verifyGoogleCredential(credential, clientId, env);
+    if (!account) {
+      return res.status(403).json({ success: false, error: 'This account is not allowed' });
+    }
+    const token = await createStudentSession(secret, account.email);
+    res.setHeader('Set-Cookie', buildStudentCookie(token, 60 * 60 * 12, false));
+    return res.json({ success: true, authenticated: true, email: account.email, sheetUrl: studentSheetUrl(env) });
+  } catch {
+    return res.status(502).json({ success: false, error: 'Could not verify Google account' });
+  }
+});
+
+app.post('/api/student/logout', (_req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  res.setHeader('Set-Cookie', buildStudentCookie('', 0, false));
+  res.json({ success: true, authenticated: false });
 });
 
 app.use('/images/schedule', express.static(path.join(process.cwd(), 'public/images/schedule')));
