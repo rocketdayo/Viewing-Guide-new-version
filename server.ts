@@ -15,6 +15,7 @@ import {
   studentSheetUrl,
   verifyGoogleCredential,
 } from "./functions/api/student/_auth";
+import { isSheetConfigured, loadStudentSheet } from "./functions/api/student/_sheet";
 
 const app = express();
 const PORT = 3000;
@@ -48,6 +49,10 @@ const studentEnv = (): StudentEnv => ({
   STUDENT_ALLOWED_DOMAINS: process.env.STUDENT_ALLOWED_DOMAINS,
   STUDENT_SESSION_SECRET: process.env.STUDENT_SESSION_SECRET,
   STUDENT_SHEET_URL: process.env.STUDENT_SHEET_URL,
+  STUDENT_SHEET_ID: process.env.STUDENT_SHEET_ID,
+  STUDENT_SHEET_CSV_URL: process.env.STUDENT_SHEET_CSV_URL,
+  GOOGLE_SERVICE_ACCOUNT_EMAIL: process.env.GOOGLE_SERVICE_ACCOUNT_EMAIL,
+  GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY: process.env.GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY,
   ADMIN_TOKEN_SECRET: process.env.ADMIN_TOKEN_SECRET,
   ADMIN_PASSWORD: process.env.ADMIN_PASSWORD,
 });
@@ -78,6 +83,28 @@ app.get('/api/student/session', async (req, res) => {
     return res.json({ success: true, authenticated: false });
   }
   return res.json({ success: true, authenticated: true, email: session.email, sheetUrl: studentSheetUrl(env) });
+});
+
+app.get('/api/student/sheet', async (req, res) => {
+  const env = studentEnv();
+  const secret = studentSecret(env);
+  const autoLogin = process.env.STUDENT_DEV_AUTO_LOGIN === 'true';
+  const token = readCookieValue(req.headers.cookie || '', STUDENT_COOKIE);
+  const session = autoLogin ? { email: 'dev-student@stu.seikyo.ed.jp' } : secret && token ? await readStudentSession(secret, token) : null;
+  res.setHeader('Cache-Control', 'no-store');
+  if (!session) {
+    return res.status(401).json({ success: false, error: 'Unauthorized' });
+  }
+  if (!isSheetConfigured(env)) {
+    return res.status(503).json({ success: false, code: 'SHEET_NOT_CONFIGURED', error: 'The spreadsheet source is not configured.' });
+  }
+  try {
+    const payload = await loadStudentSheet(env);
+    return res.json({ success: true, ...payload });
+  } catch (error) {
+    const code = error instanceof Error ? error.message : 'SHEET_UNAVAILABLE';
+    return res.status(502).json({ success: false, code, error: 'Could not load the spreadsheet.' });
+  }
 });
 
 app.post('/api/student/login', async (req, res) => {

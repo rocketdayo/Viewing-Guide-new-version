@@ -5,9 +5,6 @@ import {
   ShieldCheck,
   Lock,
   Info,
-  Smartphone,
-  Calendar,
-  Briefcase,
   Copy,
   Check,
   LogOut,
@@ -25,6 +22,7 @@ import {
   loginStudent,
   logoutStudent,
 } from '../utils/studentAuth';
+import { StudentSheetViewer } from './StudentSheetViewer';
 
 interface GoogleCredentialResponse {
   credential?: string;
@@ -278,7 +276,7 @@ export const StudentInfoSection: React.FC = () => {
         </div>
       </div>
 
-      <div className="space-y-4 p-4 sm:p-6">
+      <div className="space-y-3 p-4 sm:p-6">
         <div>
           <h2 className="flex items-start gap-2 text-base font-black leading-snug tracking-tight text-slate-900 sm:text-lg">
             <FileSpreadsheet className="mt-0.5 h-5 w-5 shrink-0 text-emerald-700" />
@@ -290,25 +288,12 @@ export const StudentInfoSection: React.FC = () => {
           </h2>
           <p className="mt-1.5 text-[12px] leading-relaxed text-slate-600">
             {isEnglish
-              ? 'Mobile phone rules, preparation timeline, day-of operations and storage areas are kept in the school spreadsheet.'
-              : '校内の携帯電話使用ルール、前日準備、当日の全行程、荷物置場などをまとめたスプレッドシートです。'}
+              ? 'Mobile phone rules, preparation timeline, day-of operations and storage areas, readable right here.'
+              : '校内の携帯電話使用ルール、前日準備、当日の全行程、荷物置場を、このページでそのまま読めます。'}
           </p>
         </div>
 
-        <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-3">
-          <div className="flex items-center gap-2 rounded-lg bg-slate-50 px-2.5 py-2 text-[11px] font-semibold text-slate-700">
-            <Smartphone className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
-            {isEnglish ? 'Phone rules' : '校内携帯ルール'}
-          </div>
-          <div className="flex items-center gap-2 rounded-lg bg-slate-50 px-2.5 py-2 text-[11px] font-semibold text-slate-700">
-            <Calendar className="h-3.5 w-3.5 shrink-0 text-blue-600" />
-            {isEnglish ? 'Preparation & day-of' : '準備・当日進行'}
-          </div>
-          <div className="flex items-center gap-2 rounded-lg bg-slate-50 px-2.5 py-2 text-[11px] font-semibold text-slate-700">
-            <Briefcase className="h-3.5 w-3.5 shrink-0 text-amber-600" />
-            {isEnglish ? 'Storage & office' : '荷物置場・生活部'}
-          </div>
-        </div>
+        <StudentSheetViewer sheetUrl={sheetUrl} />
 
         <div className="flex flex-col gap-2 sm:flex-row">
           <a
@@ -318,7 +303,7 @@ export const StudentInfoSection: React.FC = () => {
             className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-emerald-800 px-4 py-3 text-[12.5px] font-bold text-white transition-colors hover:bg-emerald-900 active:scale-[0.99]"
           >
             <FileSpreadsheet className="h-4 w-4 text-emerald-200" />
-            <span>{isEnglish ? 'Open the spreadsheet' : 'スプレッドシートを開く'}</span>
+            <span>{isEnglish ? 'Open in Google Sheets' : 'Googleスプレッドシートで開く'}</span>
             <ExternalLink className="h-3.5 w-3.5 text-emerald-200" />
           </a>
           <button
@@ -331,12 +316,12 @@ export const StudentInfoSection: React.FC = () => {
           </button>
         </div>
 
-        <p className="flex items-start gap-1.5 border-t border-slate-100 pt-3 text-[11px] leading-relaxed text-slate-500">
+        <p className="flex items-start gap-1.5 border-t border-slate-100 pt-2.5 text-[11px] leading-relaxed text-slate-500">
           <Info className="mt-0.5 h-3 w-3 shrink-0 text-slate-400" />
           <span>
             {isEnglish
-              ? 'If the sheet asks for permission, make sure the browser is signed in with your school account.'
-              : '閲覧権限エラーが出る場合は、ブラウザで学校のアカウントに切り替えてから開いてください。'}
+              ? 'Editing is still done in the spreadsheet. This page only shows the current content to students.'
+              : '編集はこれまでどおりスプレッドシートで行います。このページは生徒向けに現在の内容を表示するだけです。'}
           </span>
         </p>
       </div>

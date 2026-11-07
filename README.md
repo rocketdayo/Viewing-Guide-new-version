@@ -201,6 +201,24 @@ uploadContent({ projects: projects, schedules: schedules });
 | `STUDENT_SESSION_SECRET` | 必須 | セッション署名用のランダム文字列（例: `openssl rand -hex 32`） |
 | `STUDENT_ALLOWED_DOMAINS` | 任意 | カンマ区切り。既定は `stu.seikyo.ed.jp`（教職員も許可するなら `stu.seikyo.ed.jp,seikyo.ed.jp`） |
 | `STUDENT_SHEET_URL` | 任意 | 生徒専用スプレッドシートの URL（未設定なら既定のシート） |
+| `STUDENT_SHEET_ID` | 任意 | サイト内表示に使うスプレッドシートの ID（`/spreadsheets/d/<ID>/` の部分） |
+| `GOOGLE_SERVICE_ACCOUNT_EMAIL` | 任意 | 読み取り用サービスアカウントのメールアドレス |
+| `GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY` | 任意 | 同サービスアカウントの秘密鍵（PEM。改行は `\n` のままで可） |
+| `STUDENT_SHEET_CSV_URL` | 任意 | CSV を返す URL（公開 CSV / GAS）。設定するとこちらを優先 |
+
+**スプレッドシートをサイト内に表示する**
+
+ログイン後、生徒専用セクションはスプレッドシートの内容をサイト内に読みやすく描画します（認証必須の `/api/student/sheet` がサーバー側で取得するため、シート自体を公開する必要はありません）。取得方法は次のどちらかです。
+
+1. **サービスアカウント（推奨）** — シートを公開せずに読めます。
+   - Google Cloud Console で「APIとサービス」→「ライブラリ」→ **Google Sheets API** を有効化
+   - 「認証情報」→「サービスアカウントを作成」→ 作成したアカウントの「キー」→「鍵を追加」→ JSON を作成
+   - JSON の `client_email` を `GOOGLE_SERVICE_ACCOUNT_EMAIL`、`private_key` を `GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY` に設定
+   - スプレッドシートの「共有」で、その `client_email` を **閲覧者** として追加
+   - `STUDENT_SHEET_ID` に対象シートの ID を設定
+2. **CSV URL** — 「ファイル」→「共有」→「ウェブに公開」で CSV を発行するか、CSV を返す GAS の URL を `STUDENT_SHEET_CSV_URL` に設定します。ただし CSV の URL を知っていれば誰でも読めるため、内容が生徒限定ならサービスアカウント方式を使ってください。
+
+表示はシートの内容に合わせて自動で整えます（見出し行・表・箇条書きを判定し、スマートフォンでは 1 行 1 カードに展開）。シート内検索と、見出しごとのジャンプ、再取得ボタンを備えています。未設定のときは「サイト内表示は準備中です」と表示し、従来どおりスプレッドシートへのリンクを出します。
 
 **CSP**
 

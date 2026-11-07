@@ -3,6 +3,10 @@ export interface StudentEnv {
   STUDENT_ALLOWED_DOMAINS?: string;
   STUDENT_SESSION_SECRET?: string;
   STUDENT_SHEET_URL?: string;
+  STUDENT_SHEET_ID?: string;
+  STUDENT_SHEET_CSV_URL?: string;
+  GOOGLE_SERVICE_ACCOUNT_EMAIL?: string;
+  GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY?: string;
   ADMIN_TOKEN_SECRET?: string;
   ADMIN_PASSWORD?: string;
 }
