@@ -15,7 +15,7 @@ import {
   Megaphone,
   MessageSquare,
   Search,
-  Shield,
+  Settings,
   Stamp,
   Users,
   WifiOff,
@@ -29,6 +29,7 @@ import { StudentInfoSection } from './StudentInfoSection';
 import { CampusTourSection } from './CampusTourSection';
 import { StampRallySection } from './StampRallySection';
 import { useI18n } from '../utils/i18n';
+import { formatClockTime, useSettings } from '../utils/settings';
 
 interface HomeViewProps {
   appData: AppDataState;
@@ -37,6 +38,7 @@ interface HomeViewProps {
   onOpenToc: () => void;
   onOpenSearch?: () => void;
   onOpenPwaModal?: () => void;
+  onOpenSettings?: () => void;
   bookmarks?: string[];
 }
 
@@ -95,9 +97,11 @@ export const HomeView: React.FC<HomeViewProps> = ({
   onOpenToc,
   onOpenSearch,
   onOpenPwaModal,
+  onOpenSettings,
   bookmarks = [],
 }) => {
   const { language, t } = useI18n();
+  const settings = useSettings();
   const [activeSection, setActiveSection] = useState<string | null>(() => readSectionFromHash());
   const [selectedGreetingTab, setSelectedGreetingTab] = useState<string>(
     appData?.greetings?.[0]?.id || ''
@@ -135,10 +139,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
     (appData?.greetings || [])[0];
   const announcementsCount = (appData?.announcements || []).length;
 
-  const clockLabel = now.toLocaleTimeString(language === 'en' ? 'en-US' : 'ja-JP', {
-    hour: '2-digit',
-    minute: '2-digit',
-  });
+  const clockLabel = formatClockTime(now, settings.timeFormat, language === 'en' ? 'en-US' : 'ja-JP');
   const dateLabel = now.toLocaleDateString(language === 'en' ? 'en-US' : 'ja-JP', {
     month: 'short',
     day: 'numeric',
@@ -246,11 +247,11 @@ export const HomeView: React.FC<HomeViewProps> = ({
       onClick: () => openSection('student-portal-section'),
     },
     {
-      id: 'admin',
-      label: t.navAdmin,
-      icon: Shield,
+      id: 'settings',
+      label: t.navSettings,
+      icon: Settings,
       tone: 'slate',
-      onClick: () => onNavigate('admin'),
+      onClick: () => onOpenSettings?.(),
     },
   ];
 

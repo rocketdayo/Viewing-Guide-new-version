@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { motion } from 'motion/react';
 import { useI18n } from '../utils/i18n';
+import { formatClockTime, useSettings } from '../utils/settings';
 import {
   SheetBlock,
   StudentSheetPayload,
@@ -113,6 +114,7 @@ const SheetTable: React.FC<SheetTableProps> = ({ header, rows, columnLabel }) =>
 
 export const StudentSheetViewer: React.FC<StudentSheetViewerProps> = ({ sheetUrl }) => {
   const { language } = useI18n();
+  const settings = useSettings();
   const isEnglish = language === 'en';
   const locale = isEnglish ? 'en-US' : 'ja-JP';
 
@@ -191,8 +193,8 @@ export const StudentSheetViewer: React.FC<StudentSheetViewerProps> = ({ sheetUrl
     if (!payload?.fetchedAt) return '';
     const date = new Date(payload.fetchedAt);
     if (Number.isNaN(date.getTime())) return '';
-    return date.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' });
-  }, [payload?.fetchedAt, locale]);
+    return formatClockTime(date, settings.timeFormat, locale);
+  }, [payload?.fetchedAt, locale, settings.timeFormat]);
 
   const jumpTo = (index: number) => {
     const target = document.getElementById(`student-sheet-section-${index}`);

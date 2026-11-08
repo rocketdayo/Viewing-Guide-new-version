@@ -13,6 +13,7 @@ import { FaqMannersView } from './components/FaqMannersView';
 import { PwaInstallBanner } from './components/PwaInstallBanner';
 import { SearchModal } from './components/SearchModal';
 import { TableOfContentsModal } from './components/TableOfContentsModal';
+import { SettingsModal } from './components/SettingsModal';
 import { Footer } from './components/Footer';
 import { 
   loadAppData, 
@@ -28,6 +29,7 @@ import { fetchLiveGasCongestion, applyGasSyncToProjects } from './utils/congesti
 import { fetchLiveAnnouncements } from './utils/announcementSync';
 import { fetchLiveClassProjects, applyClassProjectsSync } from './utils/classProjectsSync';
 import { fetchCloudContent, fetchCloudCongestion } from './utils/contentClient';
+import { formatClockTimeWithSeconds, useSettings } from './utils/settings';
 import { motion, AnimatePresence } from 'motion/react';
 
 export function getAppBasePath(): string {
@@ -113,6 +115,8 @@ export default function App() {
   const [isTocOpen, setIsTocOpen] = useState<boolean>(() => typeof window !== 'undefined' && (window.location.hash === '#toc' || window.location.hash === '#menu'));
   const [isSearchOpen, setIsSearchOpen] = useState<boolean>(() => typeof window !== 'undefined' && window.location.hash === '#search');
   const [showPwaModal, setShowPwaModal] = useState<boolean>(false);
+  const [isSettingsOpen, setIsSettingsOpen] = useState<boolean>(false);
+  const settings = useSettings();
 
   const appDataRef = React.useRef(appData);
   appDataRef.current = appData;
@@ -534,6 +538,7 @@ export default function App() {
                   onOpenToc={handleOpenToc}
                   onOpenSearch={handleOpenSearch}
                   onOpenPwaModal={() => setShowPwaModal(true)}
+                  onOpenSettings={() => setIsSettingsOpen(true)}
                   bookmarks={bookmarks || []}
                 />
               )}
@@ -562,7 +567,7 @@ export default function App() {
                   onSelectProject={handleSelectProject}
                   onSyncNow={syncNow}
                   isSyncing={isSyncing}
-                  lastSyncTime={lastSyncTime ? lastSyncTime.toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : null}
+                  lastSyncTime={lastSyncTime ? formatClockTimeWithSeconds(lastSyncTime, settings.timeFormat, 'ja-JP') : null}
                   syncError={syncError}
                 />
               )}
@@ -628,7 +633,10 @@ export default function App() {
         onOpenPwaModal={() => setShowPwaModal(true)}
         bookmarksCount={(bookmarks || []).length}
         isAdminLoggedIn={isAdminLoggedIn}
+        onOpenSettings={() => setIsSettingsOpen(true)}
       />
+
+      <SettingsModal isOpen={isSettingsOpen} onClose={() => setIsSettingsOpen(false)} />
 
       <SearchModal
         isOpen={isSearchOpen}

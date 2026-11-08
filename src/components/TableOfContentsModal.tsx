@@ -17,7 +17,8 @@ import {
   Stamp,
   MessageSquare,
   Radio,
-  Users
+  Users,
+  Settings
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
@@ -36,6 +37,7 @@ interface TableOfContentsModalProps {
   onOpenPwaModal?: () => void;
   bookmarksCount?: number;
   isAdminLoggedIn?: boolean;
+  onOpenSettings?: () => void;
 }
 
 interface MenuEntry {
@@ -56,6 +58,7 @@ export const TableOfContentsModal: React.FC<TableOfContentsModalProps> = ({
   onOpenSearch,
   onOpenPwaModal,
   bookmarksCount = 0,
+  onOpenSettings,
 }) => {
   const { language, toggleLanguage, t } = useI18n();
 
@@ -244,6 +247,20 @@ export const TableOfContentsModal: React.FC<TableOfContentsModalProps> = ({
                   >
                     <Smartphone className="h-3.5 w-3.5 text-slate-500" />
                     <span>{language === 'en' ? 'App' : 'アプリ化'}</span>
+                  </button>
+                )}
+                {onOpenSettings && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onClose();
+                      onOpenSettings();
+                    }}
+                    aria-label={t.navSettings}
+                    className="flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-[11px] font-bold text-slate-600 transition-colors hover:bg-slate-50 active:scale-95"
+                  >
+                    <Settings className="h-3.5 w-3.5 text-slate-500" />
+                    <span>{t.navSettings}</span>
                   </button>
                 )}
               </div>

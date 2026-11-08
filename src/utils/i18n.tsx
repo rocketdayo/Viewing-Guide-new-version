@@ -12,6 +12,25 @@ export interface I18nTranslations {
   navFaq: string;
   navAdmin: string;
   navToc: string;
+  navSettings: string;
+  settingsTitle: string;
+  settingsSubtitle: string;
+  settingsLanguage: string;
+  settingsTimeFormat: string;
+  settingsTime24: string;
+  settingsTime12: string;
+  settingsTextSize: string;
+  settingsSizeSmall: string;
+  settingsSizeMedium: string;
+  settingsSizeLarge: string;
+  settingsTheme: string;
+  settingsThemeLight: string;
+  settingsThemeDark: string;
+  settingsThemeSystem: string;
+  settingsMotion: string;
+  settingsMotionFull: string;
+  settingsMotionReduced: string;
+  settingsReset: string;
   search: string;
 
   schoolName: string;
@@ -266,6 +285,25 @@ const translations: Record<Language, I18nTranslations> = {
     navFaq: 'よくある質問・マナー',
     navAdmin: '管理パネル',
     navToc: 'メニュー・目次',
+    navSettings: '設定',
+    settingsTitle: '表示設定',
+    settingsSubtitle: 'この端末だけに保存されます',
+    settingsLanguage: '言語',
+    settingsTimeFormat: '時刻表示',
+    settingsTime24: '24時間',
+    settingsTime12: '12時間',
+    settingsTextSize: '文字サイズ',
+    settingsSizeSmall: '小',
+    settingsSizeMedium: '標準',
+    settingsSizeLarge: '大',
+    settingsTheme: 'テーマ',
+    settingsThemeLight: 'ライト',
+    settingsThemeDark: 'ダーク',
+    settingsThemeSystem: '端末に合わせる',
+    settingsMotion: 'アニメーション',
+    settingsMotionFull: '標準',
+    settingsMotionReduced: '控えめ',
+    settingsReset: '初期設定に戻す',
     search: 'サイト内検索',
 
     schoolName: '清教学園高等学校',
@@ -518,6 +556,25 @@ const translations: Record<Language, I18nTranslations> = {
     navFaq: 'FAQ & Manners',
     navAdmin: 'Admin',
     navToc: 'Menu & Index',
+    navSettings: 'Settings',
+    settingsTitle: 'Display Settings',
+    settingsSubtitle: 'Saved on this device only',
+    settingsLanguage: 'Language',
+    settingsTimeFormat: 'Clock format',
+    settingsTime24: '24-hour',
+    settingsTime12: '12-hour',
+    settingsTextSize: 'Text size',
+    settingsSizeSmall: 'Small',
+    settingsSizeMedium: 'Default',
+    settingsSizeLarge: 'Large',
+    settingsTheme: 'Theme',
+    settingsThemeLight: 'Light',
+    settingsThemeDark: 'Dark',
+    settingsThemeSystem: 'Match device',
+    settingsMotion: 'Animations',
+    settingsMotionFull: 'Full',
+    settingsMotionReduced: 'Reduced',
+    settingsReset: 'Reset to defaults',
     search: 'Search Site',
 
     schoolName: 'Seikyo Gakuen High School',

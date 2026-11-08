@@ -29,6 +29,7 @@ import {
 import { motion, AnimatePresence } from 'motion/react';
 import { ScheduleEvent } from '../types';
 import { useI18n, translateVenue, translatePerformerType, translateCategory } from '../utils/i18n';
+import { formatTimeText, useSettings } from '../utils/settings';
 import { PosterImage } from './PosterImage';
 
 interface ScheduleViewProps {
@@ -41,6 +42,9 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
   onNavigate
 }) => {
   const { language } = useI18n();
+  const settings = useSettings();
+  const locale = language === 'en' ? 'en-US' : 'ja-JP';
+  const timeLabel = (value: string) => formatTimeText(value, settings.timeFormat, locale);
   const [selectedVenue, setSelectedVenue] = useState<string>('all');
   const [selectedDay, setSelectedDay] = useState<'all' | 'Day1' | 'Day2'>('Day1');
   const [selectedType, setSelectedType] = useState<string>('all');
@@ -367,7 +371,7 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
       >
         <div className="w-24 sm:w-28 shrink-0 min-w-0">
           <div className="font-mono text-[11px] sm:text-xs font-black text-slate-900 leading-tight">
-            {event.startTime}–{event.endTime}
+            {timeLabel(event.startTime)}–{timeLabel(event.endTime)}
           </div>
           <div className="text-[10px] font-bold text-slate-500 truncate mt-0.5">
             {translateVenue(event.venue, language)}
@@ -525,7 +529,7 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
             <div className="flex items-center space-x-1.5 bg-emerald-50 border border-emerald-200/80 px-2.5 py-1 rounded-xs text-emerald-950 font-bold">
               <span className="w-2 h-2 rounded-full bg-emerald-600 animate-pulse" />
               <span>{language === 'en' ? 'Now:' : '現在時刻:'}</span>
-              <span className="font-mono text-emerald-900">{currentTimeStr}</span>
+              <span className="font-mono text-emerald-900">{timeLabel(currentTimeStr)}</span>
             </div>
             {nowPlayingEvents.length > 0 && (
               <span className="text-[11px] font-bold text-slate-500 hidden sm:inline">
@@ -546,7 +550,7 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
               </span>
             </div>
             <span className="text-[11px] font-bold text-emerald-800">
-              {currentTimeStr}
+              {timeLabel(currentTimeStr)}
             </span>
           </div>
 
@@ -560,7 +564,7 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
                 <div className="space-y-1">
                   <div className="flex items-center justify-between text-[11px]">
                     <span className="font-mono font-bold text-emerald-900 bg-emerald-100/90 px-1.5 py-0.2 rounded-xs">
-                      {ev.startTime} 〜 {ev.endTime}
+                      {timeLabel(ev.startTime)} 〜 {timeLabel(ev.endTime)}
                     </span>
                     <span className="font-bold text-slate-700 bg-slate-100 px-1.5 py-0.2 rounded-xs">
                       {translateVenue(ev.venue, language)}
@@ -768,7 +772,7 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
                         >
                           <div className="flex items-center justify-between text-[11px] mb-1">
                             <span className="font-mono font-bold text-slate-900 bg-slate-100 px-1.5 py-0.2 rounded-xs">
-                              {ev.startTime} 〜 {ev.endTime}
+                              {timeLabel(ev.startTime)} 〜 {timeLabel(ev.endTime)}
                             </span>
                             {status === 'current' && (
                               <span className="bg-emerald-600 text-white text-[10px] font-bold px-1.5 py-0.2 rounded-xs animate-pulse">
@@ -838,7 +842,7 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
                           <div className="flex items-center space-x-1.5 flex-wrap">
                             <span className="font-mono text-xs font-black text-slate-900 bg-slate-100 px-2 py-0.5 rounded-xs border border-slate-200 flex items-center gap-1">
                               <Clock className="w-3 h-3 text-slate-600" />
-                              {event.startTime} 〜 {event.endTime}
+                              {timeLabel(event.startTime)} 〜 {timeLabel(event.endTime)}
                             </span>
                             <span className={`text-[11px] font-bold px-2 py-0.5 rounded-xs border ${venueColor.badge}`}>
                               {translateVenue(event.venue, language)}
@@ -949,7 +953,7 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
             <div>
               <div className="flex flex-wrap items-center gap-1.5 mb-2">
                 <span className="font-mono text-xs font-bold px-2 py-0.5 rounded-xs bg-slate-900 text-white">
-                  {detailModalEvent.startTime} 〜 {detailModalEvent.endTime}
+                  {timeLabel(detailModalEvent.startTime)} 〜 {timeLabel(detailModalEvent.endTime)}
                 </span>
                 <span className={`text-xs font-bold px-2 py-0.5 rounded-xs border ${getVenueColor(detailModalEvent.venue).badge}`}>
                   {translateVenue(detailModalEvent.venue, language)}
@@ -998,7 +1002,7 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
                 </div>
                 <div>
                   <span className="text-slate-500 font-medium block">{language === 'en' ? 'Experience / Duration:' : '体験・閲覧時間:'}</span>
-                  <span className="font-bold text-slate-900">{detailModalEvent.experienceTime || `${detailModalEvent.startTime}〜${detailModalEvent.endTime}`}</span>
+                  <span className="font-bold text-slate-900">{detailModalEvent.experienceTime || `${timeLabel(detailModalEvent.startTime)}〜${timeLabel(detailModalEvent.endTime)}`}</span>
                 </div>
                 <div>
                   <span className="text-slate-500 font-medium block">{language === 'en' ? 'Category:' : 'ジャンル:'}</span>
