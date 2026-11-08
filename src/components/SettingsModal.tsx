@@ -14,7 +14,7 @@ import {
   Contrast,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
-import { motion, AnimatePresence } from 'motion/react';
+import { motion, AnimatePresence, useDragControls } from 'motion/react';
 import { useI18n } from '../utils/i18n';
 import {
   useSettings,
@@ -99,6 +99,7 @@ function Segmented<T extends string>({
 export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose }) => {
   const { language, setLanguage, t } = useI18n();
   const settings = useSettings();
+  const dragControls = useDragControls();
 
   useEffect(() => {
     if (!isOpen) return;
@@ -169,18 +170,36 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
             aria-label={t.close}
           />
 
-          <div className="absolute inset-0 flex items-end justify-center sm:items-center sm:p-6">
+          <div
+            className="absolute inset-0 flex items-end justify-center sm:items-center sm:p-6"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) onClose();
+            }}
+          >
             <motion.div
               initial={{ y: '100%', opacity: 0.6 }}
               animate={{ y: 0, opacity: 1 }}
               exit={{ y: '100%', opacity: 0.4 }}
               transition={{ type: 'spring', stiffness: 320, damping: 34, mass: 0.85 }}
+              drag="y"
+              dragListener={false}
+              dragControls={dragControls}
+              dragConstraints={{ top: 0, bottom: 0 }}
+              dragElastic={{ top: 0, bottom: 0.3 }}
+              onDragEnd={(_, info) => {
+                if (info.offset.y > 110 || info.velocity.y > 620) onClose();
+              }}
               className="relative flex max-h-[88vh] w-full flex-col overflow-hidden rounded-t-2xl border border-slate-200 bg-white shadow-2xl sm:max-w-lg sm:rounded-2xl"
               role="dialog"
               aria-modal="true"
               aria-label={t.settingsTitle}
             >
-              <div className="flex shrink-0 items-start justify-between gap-3 border-b border-slate-100 px-4 pb-3 pt-4">
+              <div
+                onPointerDown={(e) => dragControls.start(e)}
+                className="shrink-0 touch-none select-none border-b border-slate-100 sm:cursor-default"
+              >
+                <div className="mx-auto mt-2 h-1 w-9 rounded-full bg-slate-300 sm:hidden" />
+                <div className="flex items-start justify-between gap-3 px-4 pb-3 pt-2.5">
                 <div className="min-w-0">
                   <h2 className="font-serif text-base font-bold text-slate-900">{t.settingsTitle}</h2>
                   <p className="mt-0.5 flex items-center gap-1 text-[11px] text-slate-500">
@@ -196,6 +215,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
                 >
                   <X className="h-4 w-4" />
                 </button>
+                </div>
               </div>
 
               <div className="flex-1 overflow-y-auto overscroll-contain">

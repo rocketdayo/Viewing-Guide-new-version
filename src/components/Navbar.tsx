@@ -10,7 +10,6 @@ import {
   Search, 
   ChevronRight,
   Bookmark,
-  Globe,
   HelpCircle
 } from 'lucide-react';
 import { motion } from 'motion/react';
@@ -37,7 +36,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   onOpenToc,
   bookmarksCount,
 }) => {
-  const { language, toggleLanguage, t } = useI18n();
+  const { language, t } = useI18n();
   const headerRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
@@ -166,16 +165,6 @@ export const Navbar: React.FC<NavbarProps> = ({
           </nav>
 
           <div className="flex items-center space-x-1 sm:space-x-2">
-            <button
-              onClick={toggleLanguage}
-              className="flex items-center space-x-1 px-2.5 py-1.5 rounded-xs text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors cursor-pointer"
-              title={language === 'ja' ? 'Switch to English' : '日本語に切り替え'}
-              aria-label="Language switch"
-            >
-              <Globe className="w-3.5 h-3.5 text-emerald-700" />
-              <span className="font-mono uppercase">{language === 'ja' ? 'EN' : '日本語'}</span>
-            </button>
-
             <button
               onClick={onOpenSearch}
               className="p-2 text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-xs transition-colors cursor-pointer"

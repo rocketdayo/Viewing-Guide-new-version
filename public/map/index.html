@@ -2,6 +2,7 @@
 <html lang="ja">
 
 <head>
+
     <meta charset="UTF-8">
 
     <meta
@@ -9,51 +10,101 @@
         content="width=device-width, initial-scale=1.0"
     >
 
+    <meta name="theme-color" content="#ffffff">
+
     <title>校内マップ</title>
 
-    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="style.css?v=20261108">
+
 </head>
 
-<body>
+<body class="index-page">
 
-    <header class="header">
+    <header class="map-hero">
+
+        <span class="map-hero-badge">CAMPUS MAP</span>
 
         <h1>校内マップ</h1>
 
         <p>
-            見たい階を選択してください
+            見たい階を選んでください。教室や展示の名前をタップすると、詳しい情報が開きます。
         </p>
 
     </header>
 
-<main class="floor-menu">
+    <main class="floor-menu">
 
-    <a href="floor1.html" class="floor-card">
-        <span>1</span>
-        <strong>1階</strong>
-    </a>
+        <a href="floor1.html" class="floor-card">
+            <span class="floor-num">1</span>
+            <span class="floor-meta">
+                <strong>1階</strong>
+                <small>フロアマップを見る</small>
+            </span>
+            <span class="floor-arrow" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M9 6l6 6-6 6"></path>
+                </svg>
+            </span>
+        </a>
 
-    <a href="floor2.html" class="floor-card">
-        <span>2</span>
-        <strong>2階</strong>
-    </a>
+        <a href="floor2.html" class="floor-card">
+            <span class="floor-num">2</span>
+            <span class="floor-meta">
+                <strong>2階</strong>
+                <small>フロアマップを見る</small>
+            </span>
+            <span class="floor-arrow" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M9 6l6 6-6 6"></path>
+                </svg>
+            </span>
+        </a>
 
-    <a href="floor3.html" class="floor-card">
-        <span>3</span>
-        <strong>3階</strong>
-    </a>
+        <a href="floor3.html" class="floor-card">
+            <span class="floor-num">3</span>
+            <span class="floor-meta">
+                <strong>3階</strong>
+                <small>フロアマップを見る</small>
+            </span>
+            <span class="floor-arrow" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M9 6l6 6-6 6"></path>
+                </svg>
+            </span>
+        </a>
 
-    <a href="floor4.html" class="floor-card">
-        <span>4</span>
-        <strong>4階</strong>
-    </a>
+        <a href="floor4.html" class="floor-card">
+            <span class="floor-num">4</span>
+            <span class="floor-meta">
+                <strong>4階</strong>
+                <small>フロアマップを見る</small>
+            </span>
+            <span class="floor-arrow" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M9 6l6 6-6 6"></path>
+                </svg>
+            </span>
+        </a>
 
-    <a href="floorb1.html" class="floor-card">
-        <span>地下</span>
-        <strong>地下階</strong>
-    </a>
+        <a href="floorb1.html" class="floor-card floor-card-sub">
+            <span class="floor-num">B1</span>
+            <span class="floor-meta">
+                <strong>地下階</strong>
+                <small>フロアマップを見る</small>
+            </span>
+            <span class="floor-arrow" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M9 6l6 6-6 6"></path>
+                </svg>
+            </span>
+        </a>
 
-</main>
+    </main>
+
+    <p class="map-note">
+        名前が緑色になっている場所は、タップで詳細を確認できます。
+    </p>
+
 </body>
 
 </html>

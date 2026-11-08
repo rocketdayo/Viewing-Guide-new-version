@@ -12,24 +12,42 @@
 
     <title>3階 校内マップ</title>
 
-    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="style.css?v=20261108">
 
 </head>
 
 
 <body>
 
-    <header class="map-header">
+        <header class="map-header">
 
-        <a
-            href="index.html"
-            class="back-button"
-        >
-            ← 階数選択
-        </a>
+        <div class="map-header-top">
 
+            <a
+                href="index.html"
+                class="back-button"
+                aria-label="階数選択へ戻る"
+            >
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M15 6l-6 6 6 6"></path>
+                </svg>
+                <span>階数</span>
+            </a>
 
-        <h1>3階 校内マップ</h1>
+            <div class="map-title">
+                <span class="map-floor-badge">3F</span>
+                <h1>3階 校内マップ</h1>
+            </div>
+
+        </div>
+
+        <nav class="floor-tabs" aria-label="階の切り替え">
+            <a href="floorb1.html" class="floor-tab">B1</a>
+            <a href="floor1.html" class="floor-tab">1F</a>
+            <a href="floor2.html" class="floor-tab">2F</a>
+            <a href="floor3.html" class="floor-tab is-active" aria-current="page">3F</a>
+            <a href="floor4.html" class="floor-tab">4F</a>
+        </nav>
 
     </header>
 
@@ -60,7 +78,10 @@
             class="popup"
             role="dialog"
             aria-modal="true"
+            aria-labelledby="popup-title"
         >
+
+            <div class="popup-grabber" aria-hidden="true"></div>
 
             <button
                 id="close-button"
@@ -70,7 +91,6 @@
                 ×
             </button>
 
-
             <div class="popup-content">
 
                 <div
@@ -78,46 +98,38 @@
                     class="popup-category"
                 ></div>
 
-
                 <h2 id="popup-title"></h2>
-                <img
-                    id="popup-image"
-                    class="popup-image"
-                    alt=""
-                >
 
                 <p
                     id="popup-description"
                     class="popup-description"
                 ></p>
 
-
                 <div class="popup-details">
 
                     <div class="detail">
 
-                        <span class="detail-label">
-                            📍 場所
-                        </span>
+                        <span class="detail-label">場所</span>
 
-                        <span id="popup-location">
-                        </span>
+                        <span id="popup-location"></span>
 
                     </div>
 
-
                     <div class="detail">
 
-                        <span class="detail-label">
-                            🕐 利用時間
-                        </span>
+                        <span class="detail-label">利用時間</span>
 
-                        <span id="popup-time">
-                        </span>
+                        <span id="popup-time"></span>
 
                     </div>
 
                 </div>
+
+                <img
+                    id="popup-image"
+                    class="popup-image"
+                    alt=""
+                >
 
             </div>
 
@@ -125,8 +137,7 @@
 
     </div>
 
-
-    <script src="script.js?v=20260918_b4"></script>
+<script src="script.js?v=20261108_map"></script>
 
 </body>
 
