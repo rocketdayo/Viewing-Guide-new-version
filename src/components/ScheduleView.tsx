@@ -30,6 +30,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { ScheduleEvent } from '../types';
 import { useI18n, translateVenue, translatePerformerType, translateCategory } from '../utils/i18n';
 import { formatTimeText, useSettings } from '../utils/settings';
+import { Furigana } from '../utils/furigana';
 import { PosterImage } from './PosterImage';
 
 interface ScheduleViewProps {
@@ -374,14 +375,16 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
             {timeLabel(event.startTime)}–{timeLabel(event.endTime)}
           </div>
           <div className="text-[10px] font-bold text-slate-500 truncate mt-0.5">
-            {translateVenue(event.venue, language)}
+            <Furigana text={translateVenue(event.venue, language)} />
             {event.stagePosition ? `・${event.stagePosition}` : ''}
           </div>
         </div>
 
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-1.5">
-            <h3 className="text-sm font-bold text-slate-900 truncate">{event.title}</h3>
+            <h3 className="text-sm font-bold text-slate-900 truncate">
+              <Furigana text={event.title} />
+            </h3>
             {status === 'current' && (
               <span className="shrink-0 bg-emerald-600 text-white text-[9px] font-black px-1.5 py-0.5 rounded-xs">
                 NOW
@@ -567,11 +570,11 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
                       {timeLabel(ev.startTime)} 〜 {timeLabel(ev.endTime)}
                     </span>
                     <span className="font-bold text-slate-700 bg-slate-100 px-1.5 py-0.2 rounded-xs">
-                      {translateVenue(ev.venue, language)}
+                      <Furigana text={translateVenue(ev.venue, language)} />
                     </span>
                   </div>
                   <h4 className="text-xs sm:text-sm font-bold text-slate-900 line-clamp-1">
-                    {ev.title}
+                    <Furigana text={ev.title} />
                   </h4>
                   <p className="text-[11px] text-slate-500 line-clamp-1">
                     {ev.performer}
@@ -747,7 +750,9 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
                 <div className={`px-4 py-2.5 border-b border-slate-200 font-bold text-xs flex items-center justify-between ${venueColor.lightBg}`}>
                   <div className="flex items-center space-x-2">
                     <span className={`w-2.5 h-2.5 rounded-full ${venueColor.dot}`} />
-                    <span className="text-slate-900">{translateVenue(col.venueName, language)}</span>
+                    <span className="text-slate-900">
+                      <Furigana text={translateVenue(col.venueName, language)} />
+                    </span>
                   </div>
                   <span className="text-slate-600 bg-white px-2 py-0.2 rounded-xs border border-slate-200 text-[11px]">
                     {col.events.length} {language === 'en' ? 'events' : '公演'}
@@ -781,7 +786,7 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
                             )}
                           </div>
                           <h4 className="text-xs sm:text-sm font-bold text-slate-900 line-clamp-1">
-                            {ev.title}
+                            <Furigana text={ev.title} />
                           </h4>
                           <p className="text-[11px] text-slate-500 line-clamp-1 mt-0.5">
                             {ev.performer} {ev.stagePosition ? `(${ev.stagePosition})` : ''}
@@ -845,7 +850,7 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
                               {timeLabel(event.startTime)} 〜 {timeLabel(event.endTime)}
                             </span>
                             <span className={`text-[11px] font-bold px-2 py-0.5 rounded-xs border ${venueColor.badge}`}>
-                              {translateVenue(event.venue, language)}
+                              <Furigana text={translateVenue(event.venue, language)} />
                             </span>
                             {event.stagePosition && (
                               <span className="text-[11px] text-slate-600 bg-slate-100 px-1.5 py-0.5 rounded-xs">
@@ -892,12 +897,14 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
                                 </span>
                               )}
                               {event.category && (
-                                <span>{translateCategory(event.category, language)}</span>
+                                <span>
+                                  <Furigana text={translateCategory(event.category, language)} />
+                                </span>
                               )}
                             </div>
 
                             <h3 className="text-base font-black text-slate-900 leading-snug line-clamp-1 group-hover:text-sky-700">
-                              {event.title}
+                              <Furigana text={event.title} />
                             </h3>
 
                             <div className="text-xs text-slate-700 font-bold truncate">
@@ -956,7 +963,7 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
                   {timeLabel(detailModalEvent.startTime)} 〜 {timeLabel(detailModalEvent.endTime)}
                 </span>
                 <span className={`text-xs font-bold px-2 py-0.5 rounded-xs border ${getVenueColor(detailModalEvent.venue).badge}`}>
-                  {translateVenue(detailModalEvent.venue, language)}
+                  <Furigana text={translateVenue(detailModalEvent.venue, language)} />
                 </span>
                 {detailModalEvent.stagePosition && (
                   <span className="text-xs font-medium px-2 py-0.5 rounded-xs bg-slate-100 text-slate-700">
@@ -968,7 +975,7 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
                 </span>
               </div>
               <h2 className="text-xl font-black text-slate-900 tracking-tight">
-                {detailModalEvent.officialTitle || detailModalEvent.title}
+                <Furigana text={detailModalEvent.officialTitle || detailModalEvent.title} />
               </h2>
               <p className="text-xs font-bold text-slate-700 mt-1">
                 {language === 'en' ? 'Performer / Host:' : '出演・主催:'} <span className="text-slate-900 font-black">{detailModalEvent.performer || detailModalEvent.officialTitle || detailModalEvent.title}</span>

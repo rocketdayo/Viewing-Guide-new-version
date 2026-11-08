@@ -707,3 +707,68 @@ html[data-theme='dark'] .tile-lime {
   --tile-fg: #bef264;
   --tile-line: #33400f;
 }
+
+ruby {
+  ruby-position: over;
+  ruby-align: center;
+}
+
+rt {
+  font-size: 0.5em;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0;
+  opacity: 0.72;
+}
+
+html[data-furigana='on'] .app-label {
+  line-height: 1.6;
+}
+
+html[data-furigana='on'] .truncate:has(ruby),
+html[data-furigana='on'] .line-clamp-1:has(ruby) {
+  padding-top: 0.5em;
+  margin-top: -0.5em;
+}
+
+html[data-contrast='high'][data-theme='light'] {
+  --color-slate-200: #8b9bb0;
+  --color-slate-300: #64748b;
+  --color-slate-400: #334155;
+  --color-slate-500: #1e293b;
+  --color-slate-600: #16202e;
+  --color-slate-100: #cbd5e1;
+  --color-emerald-600: #047857;
+  --color-emerald-700: #065f46;
+  --color-amber-600: #b45309;
+  --color-amber-700: #92400e;
+  --color-rose-600: #be123c;
+  --color-sky-600: #0369a1;
+}
+
+html[data-theme='dark'][data-contrast='high'] {
+  --color-slate-200: #4a5c72;
+  --color-slate-100: #36475c;
+  --color-slate-50: #16202e;
+}
+
+html[data-theme='dark'][data-contrast='high'] .text-slate-400 {
+  color: #dbe4ee;
+}
+
+html[data-theme='dark'][data-contrast='high'] .text-slate-500 {
+  color: #e8eef6;
+}
+
+html[data-theme='dark'][data-contrast='high'] .text-slate-600 {
+  color: #f1f5f9;
+}
+
+html[data-contrast='high'] *:focus-visible {
+  outline: 3px solid #0f766e;
+  outline-offset: 2px;
+}
+
+html[data-theme='dark'][data-contrast='high'] *:focus-visible {
+  outline-color: #5eead4;
+}

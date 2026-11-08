@@ -25,6 +25,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { AppDataState } from '../types';
 import { LogoBadge } from './LogoBadge';
 import { useI18n } from '../utils/i18n';
+import { Furigana } from '../utils/furigana';
 
 interface TableOfContentsModalProps {
   isOpen: boolean;
@@ -130,7 +131,9 @@ export const TableOfContentsModal: React.FC<TableOfContentsModalProps> = ({
         </span>
         <span className="min-w-0 flex-1">
           <span className={`flex items-center gap-1.5 text-[13px] font-bold ${active ? 'text-emerald-950' : 'text-slate-800'}`}>
-            <span className="truncate">{entry.label}</span>
+            <span className="truncate">
+              <Furigana text={entry.label} />
+            </span>
             {entry.badge && (
               <span className="rounded-full bg-slate-200/80 px-1.5 py-px text-[10px] font-bold text-slate-600">
                 {entry.badge}

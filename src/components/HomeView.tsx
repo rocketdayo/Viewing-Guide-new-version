@@ -30,6 +30,7 @@ import { CampusTourSection } from './CampusTourSection';
 import { StampRallySection } from './StampRallySection';
 import { useI18n } from '../utils/i18n';
 import { formatClockTime, useSettings } from '../utils/settings';
+import { Furigana } from '../utils/furigana';
 
 interface HomeViewProps {
   appData: AppDataState;
@@ -277,7 +278,9 @@ export const HomeView: React.FC<HomeViewProps> = ({
             <span className="absolute -right-0.5 -top-0.5 z-10 h-2.5 w-2.5 rounded-full bg-emerald-500 ring-2 ring-white" />
           )}
         </span>
-        <span className="app-label">{item.label}</span>
+        <span className="app-label">
+          <Furigana text={item.label} />
+        </span>
       </motion.button>
     );
   };

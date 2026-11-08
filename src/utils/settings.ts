@@ -4,12 +4,15 @@ export type TimeFormat = '24h' | '12h';
 export type FontSize = 'small' | 'medium' | 'large';
 export type ThemeMode = 'light' | 'dark' | 'system';
 export type MotionMode = 'full' | 'reduced';
+export type ContrastMode = 'normal' | 'high';
 
 export interface AppSettings {
   timeFormat: TimeFormat;
   fontSize: FontSize;
   theme: ThemeMode;
   motion: MotionMode;
+  furigana: boolean;
+  contrast: ContrastMode;
 }
 
 export const DEFAULT_SETTINGS: AppSettings = {
@@ -17,6 +20,8 @@ export const DEFAULT_SETTINGS: AppSettings = {
   fontSize: 'medium',
   theme: 'light',
   motion: 'full',
+  furigana: false,
+  contrast: 'normal',
 };
 
 const STORAGE_KEY = 'seikyo_fes_settings_v1';
@@ -32,6 +37,8 @@ const parseSettings = (raw: string | null): AppSettings => {
       fontSize: parsed.fontSize === 'small' || parsed.fontSize === 'large' ? parsed.fontSize : 'medium',
       theme: parsed.theme === 'dark' || parsed.theme === 'system' ? parsed.theme : 'light',
       motion: parsed.motion === 'reduced' ? 'reduced' : 'full',
+      furigana: parsed.furigana === true,
+      contrast: parsed.contrast === 'high' ? 'high' : 'normal',
     };
   } catch {
     return { ...DEFAULT_SETTINGS };
@@ -56,6 +63,8 @@ export const applySettings = (settings: AppSettings): void => {
   root.dataset.theme = theme;
   root.dataset.fontSize = settings.fontSize;
   root.dataset.motion = settings.motion;
+  root.dataset.furigana = settings.furigana ? 'on' : 'off';
+  root.dataset.contrast = settings.contrast;
   root.style.colorScheme = theme;
 };
 

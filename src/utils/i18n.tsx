@@ -30,6 +30,12 @@ export interface I18nTranslations {
   settingsMotion: string;
   settingsMotionFull: string;
   settingsMotionReduced: string;
+  settingsFurigana: string;
+  settingsFuriganaOn: string;
+  settingsFuriganaOff: string;
+  settingsContrast: string;
+  settingsContrastNormal: string;
+  settingsContrastHigh: string;
   settingsReset: string;
   search: string;
 
@@ -303,6 +309,12 @@ const translations: Record<Language, I18nTranslations> = {
     settingsMotion: 'アニメーション',
     settingsMotionFull: '標準',
     settingsMotionReduced: '控えめ',
+    settingsFurigana: 'ふりがな',
+    settingsFuriganaOn: '表示する',
+    settingsFuriganaOff: '表示しない',
+    settingsContrast: 'コントラスト',
+    settingsContrastNormal: '標準',
+    settingsContrastHigh: '高コントラスト',
     settingsReset: '初期設定に戻す',
     search: 'サイト内検索',
 
@@ -574,6 +586,12 @@ const translations: Record<Language, I18nTranslations> = {
     settingsMotion: 'Animations',
     settingsMotionFull: 'Full',
     settingsMotionReduced: 'Reduced',
+    settingsFurigana: 'Furigana',
+    settingsFuriganaOn: 'Show',
+    settingsFuriganaOff: 'Hide',
+    settingsContrast: 'Contrast',
+    settingsContrastNormal: 'Normal',
+    settingsContrastHigh: 'High contrast',
     settingsReset: 'Reset to defaults',
     search: 'Search Site',
 

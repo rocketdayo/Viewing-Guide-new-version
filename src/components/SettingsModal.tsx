@@ -10,6 +10,8 @@ import {
   Languages,
   RotateCcw,
   Check,
+  BookOpen,
+  Contrast,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
@@ -21,6 +23,7 @@ import {
   formatTimeText,
   type FontSize,
   type MotionMode,
+  type ContrastMode,
   type ThemeMode,
   type TimeFormat,
 } from '../utils/settings';
@@ -139,6 +142,16 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
     { value: 'reduced', label: t.settingsMotionReduced },
   ];
 
+  const furiganaOptions: Option<'on' | 'off'>[] = [
+    { value: 'on', label: t.settingsFuriganaOn },
+    { value: 'off', label: t.settingsFuriganaOff },
+  ];
+
+  const contrastOptions: Option<ContrastMode>[] = [
+    { value: 'normal', label: t.settingsContrastNormal },
+    { value: 'high', label: t.settingsContrastHigh },
+  ];
+
   const fontPreviewClass =
     settings.fontSize === 'small' ? 'text-[12px]' : settings.fontSize === 'large' ? 'text-[16px]' : 'text-[14px]';
 
@@ -239,6 +252,36 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
                     value={settings.motion}
                     onChange={(next) => updateSettings({ motion: next })}
                     options={motionOptions}
+                  />
+                </Row>
+
+                <Row icon={BookOpen} title={t.settingsFurigana}>
+                  <div className="flex flex-col items-stretch gap-1.5 sm:items-end">
+                    <Segmented
+                      ariaLabel={t.settingsFurigana}
+                      value={settings.furigana ? 'on' : 'off'}
+                      onChange={(next) => updateSettings({ furigana: next === 'on' })}
+                      options={furiganaOptions}
+                    />
+                    <span className="text-[12px] font-bold text-slate-500">
+                      {settings.furigana ? (
+                        <ruby>
+                          合唱部
+                          <rt>がっしょうぶ</rt>
+                        </ruby>
+                      ) : (
+                        '合唱部'
+                      )}
+                    </span>
+                  </div>
+                </Row>
+
+                <Row icon={Contrast} title={t.settingsContrast}>
+                  <Segmented
+                    ariaLabel={t.settingsContrast}
+                    value={settings.contrast}
+                    onChange={(next) => updateSettings({ contrast: next })}
+                    options={contrastOptions}
                   />
                 </Row>
               </div>

@@ -16,6 +16,7 @@ import {
 import { motion, AnimatePresence } from 'motion/react';
 import { ClassProject, CongestionLevel } from '../types';
 import { useI18n, translateCategory, translateBuilding, translateGrade } from '../utils/i18n';
+import { Furigana } from '../utils/furigana';
 import { matchProjectSearch } from '../utils/classSearch';
 import { getClassPosterStem } from '../utils/classPoster';
 
@@ -562,7 +563,7 @@ export const ClassesView: React.FC<ClassesViewProps> = ({
                         )}
                         <div className="flex-1 min-w-0 space-y-1">
                           <h3 className="text-base font-bold text-slate-900 group-hover:text-emerald-600 transition-colors line-clamp-1">
-                            {proj.title}
+                            <Furigana text={proj.title} />
                           </h3>
                           <p className="text-xs text-slate-600 line-clamp-2 leading-relaxed">
                             {proj.catchphrase}
@@ -634,7 +635,7 @@ export const ClassesView: React.FC<ClassesViewProps> = ({
                               {proj.classNumber}
                             </span>
                             <h3 className="text-sm font-bold text-slate-900 truncate group-hover:text-emerald-700">
-                              {proj.title}
+                              <Furigana text={proj.title} />
                             </h3>
                             {needsTicket && <Ticket className="w-3 h-3 text-purple-600 shrink-0" />}
                           </div>
