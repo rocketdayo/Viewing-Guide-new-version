@@ -81,6 +81,31 @@ body.index-page {
     line-height: 1.75;
 }
 
+.map-back-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin: 14px 12px 0;
+    padding: 6px 11px 6px 7px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--white);
+    color: var(--green-dark);
+    font-size: 12px;
+    font-weight: 700;
+    text-decoration: none;
+    box-shadow: var(--shadow-sm);
+}
+
+.map-back-link svg {
+    width: 14px;
+    height: 14px;
+}
+
+.map-back-link:active {
+    background: var(--green-light);
+}
+
 .floor-menu {
     display: grid;
     grid-template-columns: 1fr;
@@ -230,6 +255,30 @@ body.index-page {
     align-items: center;
     gap: 6px;
     min-width: 0;
+}
+
+.home-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+    width: 32px;
+    height: 32px;
+    margin-left: auto;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--white);
+    color: var(--sub-text);
+}
+
+.home-button svg {
+    width: 15px;
+    height: 15px;
+}
+
+.home-button:active {
+    background: var(--green-light);
+    color: var(--green-dark);
 }
 
 .map-floor-badge {
@@ -534,10 +583,13 @@ main {
     .map-hero {
         padding: 28px 32px 30px;
     }
+    .map-back-link {
+        margin: 18px 24px 0;
+    }
     .floor-menu {
         grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 12px;
-        margin: 20px 24px 0;
+        margin: 14px 24px 0;
     }
     .floor-card {
         min-height: 88px;

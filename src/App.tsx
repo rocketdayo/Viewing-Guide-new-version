@@ -6,7 +6,6 @@ import { ClassesView } from './components/ClassesView';
 import { ClassDetailModal } from './components/ClassDetailModal';
 import { AdminView } from './components/AdminView';
 import { ScheduleView } from './components/ScheduleView';
-import { CampusMapView } from './components/CampusMapView';
 import { CongestionLiveView } from './components/CongestionLiveView';
 import { MyTimelineView } from './components/MyTimelineView';
 import { FaqMannersView } from './components/FaqMannersView';
@@ -117,6 +116,11 @@ export default function App() {
   const [showPwaModal, setShowPwaModal] = useState<boolean>(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState<boolean>(false);
   const settings = useSettings();
+
+  useEffect(() => {
+    if (currentPage !== 'map') return;
+    window.location.replace(`${getAppBasePath()}/map/index.html`);
+  }, [currentPage]);
 
   const appDataRef = React.useRef(appData);
   appDataRef.current = appData;
@@ -304,6 +308,11 @@ export default function App() {
   const handleNavigate = useCallback((page: string, anchorOrProjectId?: string, replace: boolean = false) => {
     if (page === 'classDetail' && anchorOrProjectId) {
       handleSelectProject(anchorOrProjectId);
+      return;
+    }
+
+    if (page === 'map') {
+      window.location.assign(`${getAppBasePath()}/map/index.html`);
       return;
     }
 
@@ -583,13 +592,6 @@ export default function App() {
                 />
               )}
               
-              {currentPage === 'map' && (
-                <CampusMapView 
-                  projects={appData?.projects || []}
-                  onSelectProject={handleSelectProject}
-                />
-              )}
-
               {currentPage === 'faq' && (
                 <FaqMannersView 
                   onNavigate={handleNavigate}
