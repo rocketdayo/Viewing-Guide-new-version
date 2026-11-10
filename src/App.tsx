@@ -119,7 +119,7 @@ export default function App() {
 
   useEffect(() => {
     if (currentPage !== 'map') return;
-    window.location.replace(`${getAppBasePath()}/map/index.html`);
+    window.location.replace(`${getAppBasePath()}/map/`);
   }, [currentPage]);
 
   const appDataRef = React.useRef(appData);
@@ -312,7 +312,7 @@ export default function App() {
     }
 
     if (page === 'map') {
-      window.location.assign(`${getAppBasePath()}/map/index.html`);
+      window.location.assign(`${getAppBasePath()}/map/`);
       return;
     }
 
