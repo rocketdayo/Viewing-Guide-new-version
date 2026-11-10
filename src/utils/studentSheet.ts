@@ -120,9 +120,22 @@ function buildScheduleBlocks(rows: ScheduleRow[]): SheetBlock[] {
     const filled = cells.filter((cell) => cell !== '');
     if (filled.length === 0) continue;
 
-    if (!cells[0] && filled.length === 1) {
+    if (content.indexOf('更新の可能性') === 0) {
       flushTable();
-      blocks.push({ kind: 'text', text: filled[0] });
+      blocks.push({ kind: 'text', text: filled.join('\n') });
+      continue;
+    }
+
+    const last = table[table.length - 1];
+    if (!cells[0] && last) {
+      const text = filled.join('\n');
+      last[1] = last[1] ? last[1] + '\n' + text : text;
+      continue;
+    }
+
+    if (!cells[0]) {
+      flushTable();
+      blocks.push({ kind: 'text', text: filled.join('\n') });
       continue;
     }
 
