@@ -214,7 +214,7 @@ app.use('/classposter', express.static(path.join(process.cwd(), 'public/classpos
 app.use('/classposter', express.static(path.join(process.cwd(), 'dist/classposter')));
 app.use('/SGfes', express.static(path.join(process.cwd(), 'public/SGfes')));
 app.use('/SGfes', express.static(path.join(process.cwd(), 'SGfes')));
-app.use('/map', express.static(path.join(process.cwd(), 'public/map'), {
+app.use('/map', express.static(path.join(process.cwd(), '校内マップ'), {
   setHeaders: (res) => {
     res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
     res.setHeader('Pragma', 'no-cache');

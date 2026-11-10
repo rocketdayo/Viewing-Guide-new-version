@@ -7,6 +7,23 @@ https://rocketdayo.github.io/Viewing-Guide/
 
 ---
 
+## 📁 ファイル構成
+
+| 場所 | 内容 |
+| --- | --- |
+| `校内マップ/` | 校内マップ一式（HTML・図面・写真・スクリプト）。来年度はこのフォルダを差し替えるだけで更新できます |
+| `資料/` | PDF 資料（式次第・しおり・パンフレットなど） |
+| `写真/` | 単体の写真素材 |
+| `src/` | サイト本体（React + TypeScript） |
+| `public/` | サイトで配信する画像・アイコン・マニフェストなど |
+| `functions/` | Cloudflare Pages Functions（API） |
+| `db/` | D1 のテーブル定義（`schema.sql`） |
+| `gas/` | スプレッドシートと D1 を同期する Apps Script |
+
+マップの中身と更新方法は `校内マップ/README.md` にまとめています。
+
+---
+
 ## 🌟 主な機能一覧
 
 ### 1. リアルタイム混雑・待機時間モニター (Live Congestion Sync)
