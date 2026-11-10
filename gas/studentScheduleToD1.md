@@ -10,11 +10,13 @@
 1. Google Apps Script の新規プロジェクトを作り、`gas/studentScheduleToD1.gs` の内容を貼り付けます。
 2. プロジェクトの設定 → スクリプトプロパティに次を追加します。
 
-| プロパティ | 値 |
-| --- | --- |
-| `CLOUDFLARE_ACCOUNT_ID` | Cloudflare のアカウントID |
-| `CLOUDFLARE_D1_DATABASE_ID` | D1 データベースのID（UUID） |
-| `CLOUDFLARE_API_TOKEN` | D1 の編集権限（D1 Edit）を持つ API トークン |
+| プロパティ | 値 | 取得場所 |
+| --- | --- | --- |
+| `CLOUDFLARE_ACCOUNT_ID` | 32桁のアカウントID | ダッシュボード右上のアカウント選択、または Workers & Pages 右側の「Account ID」 |
+| `CLOUDFLARE_D1_DATABASE_ID` | D1 のデータベースUUID | Workers & Pages → D1 → `sgfes-content` を開いた画面の「Database ID」 |
+| `CLOUDFLARE_API_TOKEN` | D1 の編集権限を持つ API トークン | マイプロフィール → API トークン → トークンを作成 → カスタム → 権限 `Account` / `D1` / `Edit` |
+
+`CLOUDFLARE_API_TOKEN` は作成時に一度だけ表示されるので、そのまま貼り付けます（`Bearer ` は付けません）。Global API Key は使わないでください。
 
 3. `checkD1Connection` を実行すると、D1 に届いているシート一覧がログに出ます。
 4. `syncStudentScheduleToD1` を実行すると同期されます。スプレッドシートのメニューに「SGfes」が増えるので、そこからも実行できます。
