@@ -24,7 +24,9 @@ export const onRequestGet: PagesFunction<StudentEnv> = async ({ request, env }) 
       'cache-control': 'no-store',
     });
   } catch (error) {
-    const code = error instanceof Error ? error.message : 'SHEET_UNAVAILABLE';
+    const raw = error instanceof Error ? error.message : '';
+    const known = ['SHEET_TOKEN_FAILED', 'SHEET_NOT_CONFIGURED', 'SHEET_FORBIDDEN', 'SHEET_EMPTY'];
+    const code = known.includes(raw) ? raw : 'SHEET_UNAVAILABLE';
     return jsonResponse(
       { success: false, code, error: 'Could not load the spreadsheet.' },
       502,

@@ -26,11 +26,8 @@ export const onRequestGet: PagesFunction<ScheduleEnv> = async ({ request, env })
     return jsonResponse({ success: true, updatedAt: doc.updatedAt, data: JSON.parse(doc.body) }, 200, {
       'cache-control': 'no-store',
     });
-  } catch (error) {
-    return jsonResponse(
-      { success: false, error: error instanceof Error ? error.message : 'Failed to read schedule' },
-      500
-    );
+  } catch {
+    return jsonResponse({ success: false, error: 'Failed to read schedule' }, 500);
   }
 };
 
@@ -60,9 +57,6 @@ export const onRequestPut: PagesFunction<ScheduleEnv> = async ({ request, env })
     if (error instanceof Error && error.message === 'PAYLOAD_TOO_LARGE') {
       return jsonResponse({ success: false, error: 'payload too large' }, 413);
     }
-    return jsonResponse(
-      { success: false, error: error instanceof Error ? error.message : 'Failed to save schedule' },
-      400
-    );
+    return jsonResponse({ success: false, error: 'Failed to save schedule' }, 400);
   }
 };

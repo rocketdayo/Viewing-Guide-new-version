@@ -16,33 +16,94 @@ import {
   verifyGoogleCredential,
 } from "./functions/api/student/_auth";
 import { isSheetConfigured, loadStudentSheet } from "./functions/api/student/_sheet";
+import { createToken, safeEqual, verifyToken } from "./functions/api/_token";
 
 const app = express();
 const PORT = 3000;
+const IS_PRODUCTION = process.env.NODE_ENV === "production";
+const DEV_CSP =
+  "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'self'; form-action 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://docs.google.com https://script.google.com https://accounts.google.com https://*.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; frame-src https://accounts.google.com https://docs.google.com; connect-src 'self' https://docs.google.com https://script.google.com https://accounts.google.com https://*.google.com;";
+const PRODUCTION_CSP =
+  "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'self'; form-action 'self'; script-src 'self' https://accounts.google.com https://www.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; frame-src https://accounts.google.com https://docs.google.com; connect-src 'self' https://docs.google.com https://script.google.com https://accounts.google.com https://script.googleusercontent.com;";
+
+app.disable("x-powered-by");
 
 app.use((req, res, next) => {
   res.setHeader("X-Content-Type-Options", "nosniff");
   res.setHeader("X-Frame-Options", "SAMEORIGIN");
   res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
   res.setHeader("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
-  res.setHeader(
-    "Content-Security-Policy",
-    "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://docs.google.com https://script.google.com https://accounts.google.com https://*.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; frame-src https://accounts.google.com; connect-src 'self' https://docs.google.com https://script.google.com https://accounts.google.com https://*.google.com;"
-  );
+  res.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=(), usb=()");
+  res.setHeader("Content-Security-Policy", IS_PRODUCTION ? PRODUCTION_CSP : DEV_CSP);
   next();
 });
 
-app.use(express.json({ limit: "50mb" }));
-app.use(express.urlencoded({ extended: true, limit: "50mb" }));
+app.use(express.json({ limit: "10mb" }));
+app.use(express.urlencoded({ extended: true, limit: "1mb" }));
 
-app.post("/api/admin/login", (req, res) => {
-  const { password } = req.body || {};
-  const adminSecret = process.env.ADMIN_PASSWORD || "SeikyoAdmin2026";
-  if (password && password === adminSecret) {
-    return res.json({ success: true, token: "authenticated" });
+const loginAttempts = new Map<string, { count: number; expiresAt: number }>();
+const LOGIN_LIMIT = 5;
+const LOGIN_WINDOW_MS = 5 * 60 * 1000;
+
+const clientAddress = (req: express.Request): string => {
+  const forwarded = String(req.headers["x-forwarded-for"] || "").split(",")[0].trim();
+  return forwarded || req.socket.remoteAddress || "unknown";
+};
+
+const consumeLoginAttempt = (key: string): boolean => {
+  const now = Date.now();
+  const current = loginAttempts.get(key);
+  if (!current || current.expiresAt <= now) {
+    loginAttempts.set(key, { count: 1, expiresAt: now + LOGIN_WINDOW_MS });
+    return true;
   }
-  return res.status(401).json({ success: false, error: "Invalid credentials" });
+  current.count += 1;
+  return current.count <= LOGIN_LIMIT;
+};
+
+app.post("/api/admin/login", async (req, res) => {
+  res.setHeader("Cache-Control", "no-store");
+  if (!consumeLoginAttempt(clientAddress(req))) {
+    res.setHeader("Retry-After", String(Math.ceil(LOGIN_WINDOW_MS / 1000)));
+    return res.status(429).json({ success: false, error: "Too many attempts. Try again later." });
+  }
+
+  const password = typeof req.body?.password === "string" ? req.body.password : "";
+  const adminSecret = process.env.ADMIN_PASSWORD || "";
+  if (!adminSecret) {
+    return res.status(503).json({ success: false, error: "Admin login is not configured" });
+  }
+  if (!password || password.length > 200 || !safeEqual(password, adminSecret)) {
+    return res.status(401).json({ success: false, error: "Invalid credentials" });
+  }
+
+  const token = await createToken(process.env.ADMIN_TOKEN_SECRET || adminSecret, 60 * 60 * 4);
+  return res.json({ success: true, token });
 });
+
+const requireAdminRequest = async (req: express.Request, res: express.Response): Promise<boolean> => {
+  const header = String(req.headers.authorization || "");
+  const token = header.toLowerCase().startsWith("bearer ") ? header.slice(7).trim() : "";
+  const secret = process.env.ADMIN_TOKEN_SECRET || process.env.ADMIN_PASSWORD || "";
+  if (!secret || !token || !(await verifyToken(token, secret))) {
+    res.status(401).json({ success: false, error: "Unauthorized" });
+    return false;
+  }
+  return true;
+};
+
+const isLocalRequest = (req: express.Request): boolean => {
+  const host = String(req.headers.host || "").split(":")[0].toLowerCase();
+  const address = req.socket.remoteAddress || "";
+  const localHost = host === "localhost" || host === "127.0.0.1" || host === "[::1]" || host === "::1";
+  const localAddress = address === "127.0.0.1" || address === "::1" || address === "::ffff:127.0.0.1";
+  return localHost && localAddress;
+};
+
+const requireAdminOrLocal = async (req: express.Request, res: express.Response): Promise<boolean> => {
+  if (isLocalRequest(req)) return true;
+  return requireAdminRequest(req, res);
+};
 
 const studentEnv = (): StudentEnv => ({
   GOOGLE_CLIENT_ID: process.env.GOOGLE_CLIENT_ID,
@@ -112,6 +173,10 @@ app.post('/api/student/login', async (req, res) => {
   const clientId = (env.GOOGLE_CLIENT_ID || '').trim();
   const secret = studentSecret(env);
   res.setHeader('Cache-Control', 'no-store');
+  if (!consumeLoginAttempt(`student:${clientAddress(req)}`)) {
+    res.setHeader('Retry-After', String(Math.ceil(LOGIN_WINDOW_MS / 1000)));
+    return res.status(429).json({ success: false, error: 'Too many attempts. Try again later.' });
+  }
   if (!clientId || !secret) {
     return res.status(503).json({ success: false, error: 'Student login is not configured' });
   }
@@ -446,16 +511,33 @@ app.get("/api/poster-list", (req, res) => {
   res.json({ success: true, files: Array.from(fileSet) });
 });
 
-app.post("/api/upload-poster", (req, res) => {
+const ALLOWED_UPLOAD_EXTENSIONS = new Set([".png", ".jpg", ".jpeg", ".webp", ".pdf"]);
+const MAX_UPLOAD_BYTES = 8 * 1024 * 1024;
+const ALLOWED_FOLDERS = new Set(["classposter", "projects", "schedule"]);
+
+app.post("/api/upload-poster", async (req, res) => {
   try {
-    const { fileName, dataBase64, folder = 'schedule' } = req.body;
-    if (!fileName || !dataBase64) {
+    if (!(await requireAdminOrLocal(req, res))) return;
+
+    const { fileName, dataBase64, folder = 'schedule' } = req.body || {};
+    if (typeof fileName !== 'string' || typeof dataBase64 !== 'string') {
       return res.status(400).json({ success: false, error: "fileName and dataBase64 required" });
+    }
+    if (!ALLOWED_FOLDERS.has(folder)) {
+      return res.status(400).json({ success: false, error: "Unsupported folder" });
     }
 
     const cleanBase64 = dataBase64.replace(/^data:(image\/[a-z0-9+]+|application\/pdf);base64,/, '');
     const buffer = Buffer.from(cleanBase64, 'base64');
-    
+    if (buffer.length === 0 || buffer.length > MAX_UPLOAD_BYTES) {
+      return res.status(413).json({ success: false, error: "File size is not allowed" });
+    }
+
+    const uploadExt = path.extname(path.basename(fileName)).toLowerCase();
+    if (!ALLOWED_UPLOAD_EXTENSIONS.has(uploadExt)) {
+      return res.status(400).json({ success: false, error: "Unsupported file type" });
+    }
+
     if (folder === 'classposter') {
       const classPosterDir = path.join(process.cwd(), 'public/classposter');
       if (!fs.existsSync(classPosterDir)) fs.mkdirSync(classPosterDir, { recursive: true });
@@ -535,9 +617,36 @@ let classProjectsCache: {
   data: Record<string, any>;
 } | null = null;
 
+const ALLOWED_REMOTE_HOSTS = new Set([
+  "docs.google.com",
+  "script.google.com",
+  "script.googleusercontent.com",
+  "sheets.googleapis.com",
+]);
+
+function sanitizeRemoteUrl(value: unknown, fallback: string): string {
+  if (typeof value !== "string" || !value) return fallback;
+  try {
+    const parsed = new URL(value);
+    if (parsed.protocol !== "https:") return fallback;
+    if (!ALLOWED_REMOTE_HOSTS.has(parsed.hostname.toLowerCase())) return fallback;
+    return parsed.toString();
+  } catch {
+    return fallback;
+  }
+}
+
 function getGoogleSpreadsheetCsvUrl(targetUrl: string): string {
   let fetchUrl = targetUrl.trim();
   if (!fetchUrl.includes("docs.google.com/spreadsheets")) {
+    try {
+      const parsed = new URL(fetchUrl);
+      if (parsed.protocol !== "https:" || !ALLOWED_REMOTE_HOSTS.has(parsed.hostname.toLowerCase())) {
+        return "";
+      }
+    } catch {
+      return "";
+    }
     return fetchUrl;
   }
   if (fetchUrl.includes("/pub") && !fetchUrl.includes("output=csv")) {
@@ -999,10 +1108,7 @@ app.get("/api/health", (req, res) => {
 });
 
 app.get("/api/congestion-live", async (req, res) => {
-  const targetUrl =
-    typeof req.query.url === "string" && req.query.url.startsWith("http")
-      ? req.query.url
-      : DEFAULT_CONGESTION_URL;
+  const targetUrl = sanitizeRemoteUrl(req.query.url, DEFAULT_CONGESTION_URL);
 
   const now = Date.now();
   if (congestionCache && congestionCache.url === targetUrl && now - congestionCache.timestamp < 5000) {
@@ -1050,10 +1156,7 @@ app.get("/api/congestion-live", async (req, res) => {
 });
 
 app.get("/api/announcements-live", async (req, res) => {
-  const targetUrl =
-    typeof req.query.url === "string" && req.query.url.startsWith("http")
-      ? req.query.url
-      : DEFAULT_ANNOUNCEMENT_URL;
+  const targetUrl = sanitizeRemoteUrl(req.query.url, DEFAULT_ANNOUNCEMENT_URL);
 
   const now = Date.now();
   if (announcementCache && announcementCache.url === targetUrl && now - announcementCache.timestamp < 5000) {
@@ -1089,10 +1192,7 @@ app.get("/api/announcements-live", async (req, res) => {
 });
 
 app.get("/api/class-projects-live", async (req, res) => {
-  const targetUrl =
-    typeof req.query.url === "string" && req.query.url.startsWith("http")
-      ? req.query.url
-      : DEFAULT_CLASS_PROJECTS_URL;
+  const targetUrl = sanitizeRemoteUrl(req.query.url, DEFAULT_CLASS_PROJECTS_URL);
 
   const now = Date.now();
   if (
@@ -1148,8 +1248,10 @@ app.get("/api/app-data", (req, res) => {
   });
 });
 
-app.post("/api/app-data", (req, res) => {
+app.post("/api/app-data", async (req, res) => {
   try {
+    if (!(await requireAdminOrLocal(req, res))) return;
+
     const newData = req.body;
     if (newData && typeof newData === 'object') {
       const sanitized = { ...newData };

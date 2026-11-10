@@ -29,11 +29,8 @@ export const onRequestGet: PagesFunction<Env> = async ({ env }) => {
         },
       }
     );
-  } catch (error) {
-    return jsonResponse(
-      { success: false, error: error instanceof Error ? error.message : 'Failed to read content' },
-      500
-    );
+  } catch {
+    return jsonResponse({ success: false, error: 'Failed to read content' }, 500);
   }
 };
 
@@ -75,9 +72,6 @@ export const onRequestPut: PagesFunction<Env> = async ({ request, env }) => {
     if (error instanceof Error && error.message === 'PAYLOAD_TOO_LARGE') {
       return jsonResponse({ success: false, error: 'payload too large' }, 413);
     }
-    return jsonResponse(
-      { success: false, error: error instanceof Error ? error.message : 'Failed to save content' },
-      400
-    );
+    return jsonResponse({ success: false, error: 'Failed to save content' }, 400);
   }
 };

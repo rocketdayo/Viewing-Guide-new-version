@@ -127,9 +127,12 @@ export async function verifyGoogleCredential(
 
   if (claims.aud !== clientId) return null;
   if (claims.iss !== 'accounts.google.com' && claims.iss !== 'https://accounts.google.com') return null;
-  if (!claims.exp || claims.exp * 1000 < Date.now() - 60_000) return null;
-  if (claims.email_verified === false) return null;
-  if (!claims.email) return null;
+  const now = Date.now();
+  if (!claims.exp || claims.exp * 1000 < now - 60_000) return null;
+  if (claims.exp * 1000 > now + 24 * 60 * 60 * 1000) return null;
+  if (typeof claims.iat === 'number' && claims.iat * 1000 > now + 5 * 60 * 1000) return null;
+  if (claims.email_verified !== true) return null;
+  if (!claims.email || claims.email.length > 320) return null;
   if (!isAllowedStudentEmail(claims.email, allowedDomains(env))) return null;
 
   const signature = base64UrlToBytes(parts[2]);

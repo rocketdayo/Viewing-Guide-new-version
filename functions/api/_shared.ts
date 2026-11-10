@@ -12,7 +12,6 @@ export const JSON_HEADERS: Record<string, string> = {
   'content-type': 'application/json; charset=utf-8',
 };
 
-const encoder = new TextEncoder();
 
 export function jsonResponse(
   body: unknown,
@@ -29,43 +28,9 @@ export function adminSecret(env: Env): string | null {
   return env.ADMIN_TOKEN_SECRET || env.ADMIN_PASSWORD || null;
 }
 
-async function hmac(secret: string, message: string): Promise<string> {
-  const key = await crypto.subtle.importKey(
-    'raw',
-    encoder.encode(secret),
-    { name: 'HMAC', hash: 'SHA-256' },
-    false,
-    ['sign']
-  );
-  const signature = await crypto.subtle.sign('HMAC', key, encoder.encode(message));
-  return Array.from(new Uint8Array(signature))
-    .map((byte) => byte.toString(16).padStart(2, '0'))
-    .join('');
-}
+import { verifyToken } from './_token';
 
-export function safeEqual(a: string, b: string): boolean {
-  if (a.length !== b.length) return false;
-  let diff = 0;
-  for (let i = 0; i < a.length; i++) {
-    diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
-  }
-  return diff === 0;
-}
-
-export async function createToken(secret: string, ttlSeconds = 60 * 60 * 12): Promise<string> {
-  const expires = Date.now() + ttlSeconds * 1000;
-  const signature = await hmac(secret, `sgfes-admin:${expires}`);
-  return `${expires}.${signature}`;
-}
-
-export async function verifyToken(token: string, secret: string): Promise<boolean> {
-  const [expiresRaw, signature] = token.split('.');
-  if (!expiresRaw || !signature) return false;
-  const expires = Number(expiresRaw);
-  if (!Number.isFinite(expires) || expires < Date.now()) return false;
-  const expected = await hmac(secret, `sgfes-admin:${expires}`);
-  return safeEqual(expected, signature);
-}
+export { createToken, safeEqual, verifyToken } from './_token';
 
 export async function requireAdmin(request: Request, env: Env): Promise<Response | null> {
   const secret = adminSecret(env);
@@ -108,6 +73,71 @@ export async function writeDocument(
     .bind(key, body, now)
     .run();
   return now;
+}
+
+export function isSameOriginRequest(request: Request): boolean {
+  const origin = request.headers.get('origin');
+  if (!origin) return true;
+  try {
+    return new URL(origin).origin === new URL(request.url).origin;
+  } catch {
+    return false;
+  }
+}
+
+export function clientAddress(request: Request): string {
+  const forwarded = request.headers.get('x-forwarded-for') || '';
+  const candidate = request.headers.get('cf-connecting-ip') || forwarded.split(',')[0] || 'unknown';
+  return candidate.trim().slice(0, 64) || 'unknown';
+}
+
+let rateTableReady = false;
+
+async function ensureRateTable(db: D1Database): Promise<void> {
+  if (rateTableReady) return;
+  try {
+    await db
+      .prepare(
+        'CREATE TABLE IF NOT EXISTS rate_limits (key TEXT PRIMARY KEY, count INTEGER NOT NULL, expires_at INTEGER NOT NULL)'
+      )
+      .run();
+  } catch {
+    return;
+  }
+  rateTableReady = true;
+}
+
+export async function consumeRateLimit(
+  db: D1Database | undefined,
+  bucket: string,
+  limit: number,
+  windowSeconds: number
+): Promise<boolean> {
+  if (!db) return true;
+
+  await ensureRateTable(db);
+  const now = Date.now();
+  const expiresAt = now + windowSeconds * 1000;
+  try {
+    const row = await db
+      .prepare(
+        'INSERT INTO rate_limits (key, count, expires_at) VALUES (?, 1, ?) ' +
+          'ON CONFLICT(key) DO UPDATE SET ' +
+          'count = CASE WHEN rate_limits.expires_at <= ? THEN 1 ELSE rate_limits.count + 1 END, ' +
+          'expires_at = CASE WHEN rate_limits.expires_at <= ? THEN ? ELSE rate_limits.expires_at END ' +
+          'RETURNING count'
+      )
+      .bind(bucket, expiresAt, now, now, expiresAt)
+      .first<{ count: number }>();
+
+    if (Math.random() < 0.05) {
+      await db.prepare('DELETE FROM rate_limits WHERE expires_at < ?').bind(now - 3_600_000).run();
+    }
+
+    return (row?.count ?? 0) <= limit;
+  } catch {
+    return true;
+  }
 }
 
 export async function readJsonBody(request: Request, limit = 4 * 1024 * 1024): Promise<unknown> {

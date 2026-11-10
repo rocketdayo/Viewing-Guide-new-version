@@ -1,4 +1,4 @@
-const CACHE_NAME = 'seikyo-fes-cache-v2';
+const CACHE_NAME = 'seikyo-fes-cache-v3';
 
 const STATIC_ASSETS = [
   './',
@@ -40,6 +40,11 @@ self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
 
   const url = new URL(event.request.url);
+
+  if (url.origin === self.location.origin && (url.pathname.startsWith('/api/') || url.pathname === '/boot.js' || url.pathname === '/sw.js')) {
+    event.respondWith(fetch(event.request));
+    return;
+  }
 
   // Skip Google Apps Script external live sync API from strict caching
   if (url.pathname.includes('/map/')) {

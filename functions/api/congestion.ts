@@ -28,11 +28,8 @@ export const onRequestGet: PagesFunction<Env> = async ({ env }) => {
         headers: { ...JSON_HEADERS, 'cache-control': 'no-store' },
       }
     );
-  } catch (error) {
-    return jsonResponse(
-      { success: false, error: error instanceof Error ? error.message : 'Failed to read congestion' },
-      500
-    );
+  } catch {
+    return jsonResponse({ success: false, error: 'Failed to read congestion' }, 500);
   }
 };
 
@@ -58,9 +55,6 @@ export const onRequestPut: PagesFunction<Env> = async ({ request, env }) => {
     if (error instanceof Error && error.message === 'PAYLOAD_TOO_LARGE') {
       return jsonResponse({ success: false, error: 'payload too large' }, 413);
     }
-    return jsonResponse(
-      { success: false, error: error instanceof Error ? error.message : 'Failed to save congestion' },
-      400
-    );
+    return jsonResponse({ success: false, error: 'Failed to save congestion' }, 400);
   }
 };
