@@ -1,6 +1,7 @@
 export interface StudentSheetTab {
   name: string;
   rows: string[][];
+  blocks?: SheetBlock[];
 }
 
 export interface StudentSheetPayload {
@@ -85,7 +86,111 @@ export function buildSheetBlocks(rows: string[][]): SheetBlock[] {
   return blocks;
 }
 
+interface ScheduleRow {
+  timeLabel?: string;
+  content?: string;
+  extra?: string;
+  isHeading?: boolean;
+}
+
+interface ScheduleSheet {
+  name?: string;
+  rows?: ScheduleRow[];
+}
+
+function buildScheduleBlocks(rows: ScheduleRow[]): SheetBlock[] {
+  const blocks: SheetBlock[] = [];
+  let table: string[][] = [];
+
+  const flushTable = () => {
+    if (table.length === 0) return;
+    blocks.push({ kind: 'table', header: [], rows: table });
+    table = [];
+  };
+
+  for (const row of rows) {
+    const content = (row?.content || '').trim();
+    if (row?.isHeading) {
+      flushTable();
+      if (content) blocks.push({ kind: 'heading', text: content });
+      continue;
+    }
+
+    const cells = scheduleRowToCells(row);
+    const filled = cells.filter((cell) => cell !== '');
+    if (filled.length === 0) continue;
+
+    if (!cells[0] && filled.length === 1) {
+      flushTable();
+      blocks.push({ kind: 'text', text: filled[0] });
+      continue;
+    }
+
+    table.push(cells);
+  }
+
+  flushTable();
+  return blocks;
+}
+
+const scheduleRowToCells = (row: ScheduleRow): string[] => {
+  const time = (row.timeLabel || '').trim();
+  const content = (row.content || '').trim();
+  const extra = (row.extra || '')
+    .split(' ｜ ')
+    .map((cell) => cell.trim())
+    .filter((cell) => cell !== '');
+  return [time, content, ...extra];
+};
+
+async function fetchStudentSchedule(): Promise<StudentSheetResult | null> {
+  try {
+    const response = await fetch('/api/student/schedule', {
+      credentials: 'same-origin',
+      cache: 'no-store',
+    });
+    if (response.status === 401) return { status: 'unauthorized' };
+    if (!response.ok) return null;
+
+    const payload = (await response.json()) as {
+      success?: boolean;
+      data?: { fetchedAt?: string; source?: string; sheets?: ScheduleSheet[] };
+    };
+    const schedule = payload?.data;
+    if (!payload.success || !schedule || !Array.isArray(schedule.sheets)) return null;
+
+    const sheets = schedule.sheets
+      .map((sheet) => {
+        const scheduleRows = Array.isArray(sheet?.rows) ? sheet.rows : [];
+        return {
+          name: sheet?.name || '',
+          rows: scheduleRows
+            .map(scheduleRowToCells)
+            .filter((cells) => cells.some((cell) => cell !== '')),
+          blocks: buildScheduleBlocks(scheduleRows),
+        };
+      })
+      .filter((sheet) => sheet.rows.length > 0);
+
+    if (sheets.length === 0) return null;
+
+    return {
+      status: 'ok',
+      payload: {
+        source: schedule.source || 'd1',
+        fetchedAt: schedule.fetchedAt || new Date().toISOString(),
+        sheets,
+      },
+    };
+  } catch {
+    return null;
+  }
+}
+
 export async function fetchStudentSheet(): Promise<StudentSheetResult> {
+  const schedule = await fetchStudentSchedule();
+  if (schedule) return schedule;
+
   try {
     const response = await fetch('/api/student/sheet', {
       credentials: 'same-origin',

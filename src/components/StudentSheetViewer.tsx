@@ -146,7 +146,7 @@ export const StudentSheetViewer: React.FC<StudentSheetViewerProps> = ({ sheetUrl
   const rows = activeSheet?.rows || [];
 
   const sections = useMemo<SheetSection[]>(() => {
-    const blocks = buildSheetBlocks(rows);
+    const blocks = activeSheet?.blocks ?? buildSheetBlocks(rows);
     const list: SheetSection[] = [];
     let current: SheetSection = { title: '', blocks: [] };
     for (const block of blocks) {
@@ -159,7 +159,7 @@ export const StudentSheetViewer: React.FC<StudentSheetViewerProps> = ({ sheetUrl
     }
     if (current.title || current.blocks.length > 0) list.push(current);
     return list;
-  }, [rows]);
+  }, [rows, activeSheet]);
 
   const totalRows = useMemo(
     () => sections.reduce((sum, section) => sum + section.blocks.reduce((inner, block) => inner + (block.kind === 'table' ? block.rows.length : 0), 0), 0),
