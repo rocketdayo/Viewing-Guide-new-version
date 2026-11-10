@@ -1,61 +1,80 @@
 # 高校生スケジュール → Cloudflare D1 同期
 
-`gas/studentScheduleToD1.gs` は、次のスプレッドシートを読み取り、Cloudflare D1 に書き込む Google Apps Script です。
+`gas/studentScheduleToD1.gs` は、次のスプレッドシートを読み取り、サイトの既存 API（`ADMIN_PASSWORD` でログイン → D1 保存）経由で Cloudflare D1 に書き込む Google Apps Script です。
 
 - スプレッドシートID: `1f-zz17oYryqgRMMwCztH0W0oiK9eoD6WLEdb3zK1ysY`
 - シート: `高校生スケジュール`（シートが増えても全シートを対象にします）
+- 保存先: D1 の `documents` テーブル、キー `student_schedule`
+
+Cloudflare の API トークンは不要です。`gas/uploadContent.gs` と同じ `ADMIN_PASSWORD` だけを使います。
 
 ## セットアップ
 
 1. Google Apps Script の新規プロジェクトを作り、`gas/studentScheduleToD1.gs` の内容を貼り付けます。
 2. プロジェクトの設定 → スクリプトプロパティに次を追加します。
 
-| プロパティ | 値 | 取得場所 |
-| --- | --- | --- |
-| `CLOUDFLARE_ACCOUNT_ID` | 32桁のアカウントID | ダッシュボード右上のアカウント選択、または Workers & Pages 右側の「Account ID」 |
-| `CLOUDFLARE_D1_DATABASE_ID` | D1 のデータベースUUID | Workers & Pages → D1 → `sgfes-content` を開いた画面の「Database ID」 |
-| `CLOUDFLARE_API_TOKEN` | D1 の編集権限を持つ API トークン | マイプロフィール → API トークン → トークンを作成 → カスタム → 権限 `Account` / `D1` / `Edit` |
-
-`CLOUDFLARE_API_TOKEN` は作成時に一度だけ表示されるので、そのまま貼り付けます（`Bearer ` は付けません）。Global API Key は使わないでください。
-
-3. `checkD1Connection` を実行すると、D1 に届いているシート一覧がログに出ます。
-4. `syncStudentScheduleToD1` を実行すると同期されます。スプレッドシートのメニューに「SGfes」が増えるので、そこからも実行できます。
-
-API トークンはスクリプトプロパティにだけ保存し、ソースコードやスプレッドシートには書かないでください。
-
-## 書き込み先
-
-`db/schema.sql` と同じ2テーブルです。スクリプト実行時に存在しなければ自動で作成します。
-
-### `student_schedule_sheets`
-
-| 列 | 内容 |
+| プロパティ | 値 |
 | --- | --- |
-| `spreadsheet_id` | スプレッドシートID |
-| `sheet_name` | シート名 |
-| `row_count` | 取り込んだ行数 |
-| `synced_at` | 同期した日時（ISO 8601） |
+| `ADMIN_PASSWORD` | Cloudflare Pages に設定してある `ADMIN_PASSWORD` と同じ文字列 |
+| `CLOUD_BASE_URL` | 省略可。既定は `https://viewing-guide-new-version.pages.dev` |
 
-### `student_schedule_rows`
+3. `testCloudConnection` を実行するとログイン確認だけを行います（保存はしません）。
+4. `syncStudentScheduleToD1` を実行すると同期されます。スプレッドシートのメニュー「SGfes」からも実行できます。
 
-| 列 | 内容 |
+`ADMIN_PASSWORD` はスクリプトプロパティにだけ保存し、ソースコードやスプレッドシートには書かないでください。
+
+## 送信先
+
+| メソッド | パス | 認証 | 役割 |
+| --- | --- | --- | --- |
+| `POST` | `/api/admin/login` | `ADMIN_PASSWORD` | 12時間有効の管理者トークンを取得 |
+| `PUT` | `/api/student/schedule` | 管理者トークン | スケジュールを D1 に保存 |
+| `GET` | `/api/student/schedule` | 生徒ログインCookie | 保存済みスケジュールを取得 |
+
+`functions/api/student/schedule.ts` が受け口です。書き込みは管理者トークン、読み出しは生徒ログインが必要なので、校内向けの内容が公開 API に出ることはありません。
+
+## 保存される形
+
+```json
+{
+  "source": "spreadsheet",
+  "spreadsheetId": "1f-zz17...",
+  "fetchedAt": "2026-11-10T00:00:00.000Z",
+  "savedAt": "2026-11-10T00:00:01.000Z",
+  "sheets": [
+    {
+      "name": "高校生スケジュール",
+      "rows": [
+        {
+          "rowIndex": 2,
+          "section": "SGfes 前日の流れ 9/17（木）【 準備 】",
+          "timeLabel": "",
+          "content": "SGfes 前日の流れ 9/17（木）【 準備 】",
+          "extra": "",
+          "isHeading": true
+        }
+      ]
+    }
+  ]
+}
+```
+
+| フィールド | 内容 |
 | --- | --- |
-| `spreadsheet_id` | スプレッドシートID |
-| `sheet_name` | シート名 |
-| `row_index` | シート上の行番号（1始まり） |
-| `section` | 直前の見出し（例: `SGfes 当日の流れ 9/18（金）…`） |
-| `time_label` | 時刻セル（例: `8:25`, `9:00〜14:30`, `~14:25`）。時刻でない行は空 |
+| `rowIndex` | シート上の行番号（1始まり） |
+| `section` | 直前の見出し（`SGfes …` で始まる行） |
+| `timeLabel` | 時刻セル（例: `8:25`, `9:00〜14:30`, `~14:25`）。時刻でない行は空 |
 | `content` | 内容セル。時刻の無い行はA列とB列を連結 |
 | `extra` | C列以降の内容（2列構成の日は `A ｜ B` のように連結） |
-| `is_heading` | 見出し行なら 1 |
+| `isHeading` | 見出し行なら `true` |
 
 ## 同期の動き
 
-- シートごとに既存行を削除してから入れ直します（行番号が主キー）。
-- 実行は 40 ステートメントずつのバッチで Cloudflare の D1 HTTP API に送ります。
+- 実行のたびに `student_schedule` ドキュメント全体を上書きします（行の追加・削除・並び替えがそのまま反映されます）。
+- 本文は 4MB 上限（現在のシートは約16KB）。
 - `installDailyTrigger` を実行すると、6時間ごとの自動同期トリガーを設定します（既存の同名トリガーは削除してから作り直します）。
 
 ## 注意
 
-- 同期は「シートの内容をそのまま D1 に置く」だけで、サイト側の表示はまだこのテーブルを読んでいません。
-- 列を増やした場合は `parseSheet` の `extra` の扱いを確認してください。
+- サイト側の画面はまだこのドキュメントを読んでいません。表示に使う場合は `GET /api/student/schedule` を呼ぶ実装を追加してください。
+- 保存には Cloudflare Pages の再デプロイ（`functions/api/student/schedule.ts` の反映）が必要です。
