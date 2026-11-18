@@ -1,4 +1,4 @@
-https://rocketdayo.github.io/Viewing-Guide/
+https://viewing-guide-new-version.pages.dev/
 
 # 2026年度 清教学園高等学校 文化祭 公式鑑賞ガイド (SG fes Viewing Guide)
 
